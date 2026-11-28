@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>steglab - design options</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{
+  --rebond:"ES Rebond Grotesque TRIAL","Rebond Grotesque","Rebond",-apple-system,sans-serif;
+  --helv:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:light}
+body{margin:0;font:14px/1.45 var(--helv);background:#ececec;color:#111;-webkit-font-smoothing:antialiased}
+body[data-theme=dark]{background:#050505;color:#eee}
+
+/* ---------- page chrome ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:14px 28px;background:rgba(236,236,236,.8);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,0,0,.07)}
+body[data-theme=dark] .top{background:rgba(5,5,5,.8);border-color:rgba(255,255,255,.08)}
+.top{flex-wrap:wrap}.top>div:first-child{flex:1 1 260px}.top h1{font:400 20px var(--rebond);margin:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .sub{color:#777;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;gap:8px;flex-shrink:0}
+.stage{display:flex;gap:28px;padding:28px;overflow-x:auto;scroll-snap-type:x proximity;align-items:flex-start}
+.stage.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(620px,1fr))}
+.slot{flex:0 0 640px;scroll-snap-align:start}
+.stage.grid .slot{flex:initial}
+.tag{display:flex;align-items:baseline;gap:10px;margin:0 4px 10px}
+.tag b{font:500 15px var(--rebond)} .tag span{color:#777;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag button{margin-left:auto}
+.frame{container-type:inline-size;background:var(--bg);color:var(--text);border-radius:22px;corner-shape:squircle;
+  border:1px solid var(--line);overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.06);
+  font:14px/1.45 var(--helv)}
+.slot.full{position:fixed;inset:0;z-index:50;flex:none;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);padding:24px;overflow:auto}
+.slot.full .tag b,.slot.full .tag span{color:#fff}
+.slot.full .frame{max-width:1180px;margin:0 auto}
+
+/* ---------- theme tokens (light first) ---------- */
+.frame{--bg:#fff;--surface:#fff;--soft:#f6f6f6;--line:#e7e7e7;--text:#111;--muted:#7a7a7a;--ok:#18a058;--warn:#e08a1e;--bad:#d33;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18)}
+body[data-theme=dark] .frame{--bg:#0b0b0b;--surface:#141414;--soft:#1a1a1a;--line:#262626;--text:#f2f2f2;--muted:#8d8d8d;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 24px -14px #000}
+
+/* ---------- shared components ---------- */
+.rb{font-family:var(--rebond)}
+h2,h3,h4,p{margin:0}
+.btn{appearance:none;border:0;cursor:pointer;font:500 14px var(--helv);color:#fff;padding:11px 18px;border-radius:16px;corner-shape:squircle;
+  background:linear-gradient(180deg,#434343 0%,#161616 48%,#000 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 7px 9px -5px rgba(255,255,255,.34),0 1px 2px rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.55);
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease),filter .4s var(--ease);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.btn:active{transform:translateY(0) scale(.97);transition-duration:.12s}
+.btn.sm{padding:7px 12px;border-radius:12px;font-size:12px}
+.btn.block{width:100%;padding:14px 18px;font-size:15px}
+body[data-theme=dark] .frame .btn{border:1px solid #2e2e2e}
+.btn.ghost{background:var(--soft);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--line)}
+body[data-theme=dark] .frame .btn.ghost{box-shadow:0 0 0 1px var(--line);border:0}
+.top .btn.ghost{background:#f6f6f6;color:#111}
+body[data-theme=dark] .top .btn.ghost{background:#1a1a1a;color:#eee}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;corner-shape:squircle;box-shadow:var(--shadow);padding:18px;overflow:hidden}
+.input,.drop{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:14px;corner-shape:squircle;padding:12px 14px;font:14px var(--helv);outline:0;transition:border-color .3s,box-shadow .3s,background .3s}
+.input:focus{border-color:#111;background:var(--surface);box-shadow:0 0 0 4px rgba(0,0,0,.06)}
+body[data-theme=dark] .input:focus{border-color:#888;box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 14px;border-style:dashed;text-align:center;cursor:pointer;color:var(--muted)}
+.drop:hover{border-color:#111;background:var(--surface);transform:translateY(-1px)}
+.drop b{color:var(--text);font:500 15px var(--rebond)}
+.lbl{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.muted{color:var(--muted)}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.title{font:300 30px/1.1 var(--rebond);letter-spacing:-.02em}
+.sec{font:400 17px var(--rebond);letter-spacing:-.01em;margin-bottom:10px}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle i{width:34px;height:20px;border-radius:12px;background:var(--line);position:relative;transition:background .3s}
+.toggle i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .35s var(--ease)}
+.toggle.on i{background:#111}.toggle.on i::after{transform:translateX(14px)}
+body[data-theme=dark] .toggle.on i{background:#666}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.dot.found{background:var(--warn);box-shadow:0 0 0 3px rgba(224,138,30,.18)}.dot.ok{background:var(--ok)}.dot.miss{background:#bbb}
+.dot.run{background:transparent;border:2px solid var(--muted);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#111,#777);animation:fill 2.2s var(--ease) .5s forwards}
+@keyframes fill{to{width:78%}}
+.thumb{border-radius:14px;corner-shape:squircle;position:relative;overflow:hidden;background:#222}
+.t1{background:radial-gradient(circle at 30% 30%,#fff 0 12%,transparent 13%),conic-gradient(from 30deg,#111,#8a8a8a,#222,#bbb,#111)}
+.t2{background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/16px 16px}
+.t3{background:linear-gradient(135deg,#222,#9a9a9a 60%,#eee)}
+.t4{background:radial-gradient(circle at 50% 120%,#fff,#444 55%,#000)}
+.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:12px;corner-shape:squircle;background:rgba(127,127,127,.12);overflow-wrap:anywhere}
+
+/* ---------- the highlight pane: grabs attention first ---------- */
+.hl{position:relative;border-radius:22px;corner-shape:squircle;padding:1.5px;isolation:isolate;
+  background:conic-gradient(from var(--a),#111,#9a9a9a,#fff,#9a9a9a,#111);animation:spinA 6s linear infinite,pop .9s var(--ease) both;
+  box-shadow:0 0 0 6px rgba(0,0,0,.04),0 24px 50px -20px rgba(0,0,0,.5)}
+@keyframes spinA{to{--a:360deg}}
+@keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.96)}60%{transform:translateY(-2px) scale(1.01)}100%{opacity:1;transform:none}}
+.hl .in{position:relative;border-radius:20.5px;corner-shape:squircle;padding:18px;overflow:hidden;background:var(--surface);color:var(--text)}
+.hl .in::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 1.6s var(--ease) 1s 1 forwards;pointer-events:none;mix-blend-mode:overlay}
+@keyframes sheen{to{transform:translateX(120%)}}
+.hl.dark .in{background:linear-gradient(160deg,#3a3a3a,#141414 45%,#000);color:#fff}
+.hl.dark .muted{color:#a8a8a8}
+.hl.dark code.flag{background:rgba(255,255,255,.1)}
+.hl .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:#111;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.hl.dark .badge{background:#fff;color:#000;box-shadow:none}
+.hl .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn);animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.5);opacity:.5}}
+.find{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}
+.find:first-of-type{border-top:0}
+.find b{font-weight:500}
+.find .src{font-size:11px;color:var(--muted);white-space:nowrap}
+
+/* ---------- entrance stagger ---------- */
+.rise{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* ---------- A  PAPER ---------- */
+.A .wrap{padding:34px 34px 40px;display:grid;gap:20px}
+.A .nav{display:flex;align-items:center;justify-content:space-between}
+.A .logo{font:400 18px var(--rebond)}
+.A .hero{padding:10px 0 4px}
+.A .hero p{max-width:46ch;margin-top:10px;color:var(--muted)}
+.A .files{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.A .an{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.A .an:first-child{border-top:0}
+/* ---------- B  SPLIT ---------- */
+.B{display:grid;grid-template-columns:minmax(220px,.85fr) 1.4fr;min-height:760px}
+.B aside{padding:28px 22px;background:var(--soft);border-right:1px solid var(--line);display:grid;gap:16px;align-content:start}
+.B main{padding:28px 24px;display:grid;gap:18px;align-content:start}
+.B .logo{font:400 18px var(--rebond)}
+.B .mini{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+@container (max-width:560px){.B{grid-template-columns:1fr}.B aside{border-right:0;border-bottom:1px solid var(--line)}}
+/* ---------- C  LEDGER ---------- */
+.C{padding:26px 28px 34px;display:grid;gap:18px}
+.C .head{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.C .head .logo{font:400 18px var(--rebond)}
+.C .intake{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.C table{width:100%;border-collapse:collapse;table-layout:fixed}
+.C td,.C th{padding:10px 8px;text-align:left;border-top:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.C th{font:500 11px var(--helv);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-top:0}
+.C td.n{font-variant-numeric:tabular-nums;color:var(--muted);width:44px}
+.C .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.C .strip .thumb{aspect-ratio:1}
+/* ---------- D  GALLERY ---------- */
+.D .stagebox{position:relative;padding:22px 22px 0}
+.D .nav{display:flex;align-items:center;justify-content:space-between;padding:0 4px 14px}
+.D .logo{font:400 18px var(--rebond)}
+.D .big{aspect-ratio:16/9;border-radius:24px;corner-shape:squircle;position:relative;overflow:hidden}
+.D .big .over{position:absolute;left:14px;right:14px;top:14px;display:flex;justify-content:space-between;gap:8px}
+.D .glass{background:rgba(255,255,255,.6);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);color:#111;border-radius:99px;padding:5px 11px;font-size:12px}
+.D .float{position:relative;margin:-54px 14px 0;z-index:2}
+.D .body{padding:20px 22px 30px;display:grid;gap:20px}
+.D .mosaic{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:84px;gap:10px}
+.D .mosaic .thumb:first-child{grid-row:span 2}
+.D .chips{display:flex;flex-wrap:wrap;gap:8px}
+.D .upl{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+@container (max-width:560px){.D .upl{grid-template-columns:1fr}}
+/* ---------- E  BENTO ---------- */
+.E{padding:22px;display:grid;gap:12px;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(92px,auto)}
+.E>*{min-height:0}
+.E .nav{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px}
+.E .logo{font:400 18px var(--rebond)}
+.E .c2{grid-column:span 2}.E .c3{grid-column:span 3}.E .c4{grid-column:span 4}.E .c6{grid-column:span 6}.E .r2{grid-row:span 2}
+.E .ring{--p:78;width:92px;height:92px;border-radius:50%;background:conic-gradient(#111 calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;margin:auto;animation:ringIn 1.6s var(--ease) both}
+.E .ring::after{content:attr(data-t);width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:400 22px var(--rebond)}
+@keyframes ringIn{from{--p:0;opacity:0}}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+body[data-theme=dark] .E .ring{background:conic-gradient(#ddd calc(var(--p)*1%),var(--line) 0)}
+.E .tile{display:flex;flex-direction:column;gap:8px}
+.E .tile .thumb{flex:1;min-height:70px}
+@container (max-width:560px){.E{grid-template-columns:repeat(2,1fr)}.E .c2,.E .c3,.E .c4,.E .c6{grid-column:1/-1}.E .c2.half{grid-column:span 1}}
+</style></head>
+<body data-theme="light">
+<div class="top">
+  <div><h1>steglab · 5 design options</h1><div class="sub">Rebond + Helvetica · squircle buttons · white first · the highlight pane leads every layout</div></div>
+  <div class="ctl">
+    <button class="btn sm ghost" id="view">Grid view</button>
+    <button class="btn sm ghost" id="replay">Replay animations</button>
+    <button class="btn sm" id="theme">Dark mode</button>
+  </div>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const D={
+  file:'evidence_final_v2_really_long_filename_example.png',
+  finds:[
+    ['high','ragibson LSBSteg','2 bits/channel text payload recovered','flag{steglab_sample_payload}'],
+    ['high','trailing_data','ZIP archive appended after IEND (5,376 bytes)',''],
+    ['medium','png_structure','Non-standard chunk prVt (88 bytes)','']],
+  files:[['secret.txt','65 B'],['hidden_archive.zip','5.4 KB'],['tiny_hidden_image.png','5.0 KB'],['chunk_74_prVt.bin','88 B']],
+  an:[['file_info','png · 244 KB','ok'],['metadata','26 tags','ok'],['png_structure','1 finding','found'],['lsb_scan','3 hits','found'],['zsteg','1 candidate','found'],['spectrogram','computing…','run'],['steghide','not installed','miss'],['stegseek','not installed','miss']]
+};
+const lens='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const find=(f,i,dk)=>`<div class="find rise" style="--i:${i+4}"><span class="dot ${f[0]=='high'?'found':'ok'}" style="margin-top:6px"></span><div class="grow"><div><b>${esc(f[1])}</b> <span class="src">${f[0]}</span></div><div class="muted">${esc(f[2])}</div>${f[3]?`<code class="flag" style="margin-top:6px">${esc(f[3])}</code>`:''}</div></div>`;
+const hl=(dark,extra='')=>`<div class="hl ${dark?'dark':''}" ${extra}><div class="in"><div class="row" style="margin-bottom:6px"><span class="badge">Highlights</span><span class="grow"></span><span class="muted" style="font-size:12px">3 findings</span></div>${D.finds.map((f,i)=>find(f,i)).join('')}</div></div>`;
+const st=(a)=>`<span class="dot ${a[2]=='ok'?'ok':a[2]=='found'?'found':a[2]=='run'?'run':'miss'}"></span>`;
+const upload=(lblPw='Password (optional)')=>`<div class="drop rise" style="--i:1"><b class="ell" style="max-width:100%">Drop a file or click to browse</b><span class="ell" style="max-width:100%">image · wav · anything — up to 50 MB</span></div>
+<div class="rise" style="--i:2"><label class="lbl">${lblPw}</label><input class="input" type="password" placeholder="Only needed for some tools"></div>`;
+const deep=`<span class="toggle on"><i></i>Deep scan</span>`;
+
+const V={
+A:()=>`<div class="A"><div class="wrap">
+ <div class="nav rise"><span class="logo">✦ steglab</span><button class="btn sm">history</button></div>
+ <div class="hero rise" style="--i:1"><h2 class="title">Look inside any file.</h2><p>Drop an image, audio file or anything else. Every analyzer runs at once and results appear as they finish.</p></div>
+ <div class="card" style="display:grid;gap:14px">${upload()}<div class="row rise" style="--i:3">${deep}<span class="grow"></span><button class="btn">Analyze</button></div></div>
+ <div class="card rise" style="--i:3"><div class="row"><div class="thumb t1" style="width:84px;height:64px;flex-shrink:0"></div><div class="grow"><div class="ell"><b>${esc(D.file)}</b></div><div class="muted">PNG · 400×300 · 244 KB</div><div class="bar" style="margin-top:8px"><i></i></div></div><button class="btn sm ghost">${lens} Lens</button></div></div>
+ ${hl(false)}
+ <div class="card rise" style="--i:6"><h3 class="sec">Recovered files</h3><div class="files">${D.files.map(f=>`<div class="pill" style="justify-content:space-between;padding:8px 12px;border-radius:12px"><span class="ell">${esc(f[0])}</span><span>${f[1]}</span></div>`).join('')}</div></div>
+ <div class="card rise" style="--i:7"><h3 class="sec">Analyzers</h3>${D.an.map(a=>`<div class="an">${st(a)}<span class="ell">${a[0]}</span><span class="muted ell">${a[1]}</span></div>`).join('')}</div>
+</div></div>`,
+
+B:()=>`<div class="B"><aside>
+ <div class="logo rise">✦ steglab</div>
+ <div class="thumb t1 rise" style="--i:1;aspect-ratio:4/3"></div>
+ <div class="ell rise" style="--i:1"><b>${esc(D.file)}</b></div>
+ <button class="btn sm ghost rise" style="--i:2">${lens} Reverse image search</button>
+ ${upload()}
+ <div class="row rise" style="--i:3">${deep}</div>
+ <button class="btn block rise" style="--i:4">Analyze</button>
+ <div class="rise" style="--i:5"><div class="row muted" style="font-size:12px;margin-bottom:6px"><span class="grow">Progress</span><span>26 / 30</span></div><div class="bar"><i></i></div></div>
+</aside><main>
+ ${hl(true)}
+ <div class="rise" style="--i:6"><h3 class="sec">Recovered images</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px"><div class="thumb t2" style="aspect-ratio:1"></div><div class="thumb t3" style="aspect-ratio:1"></div><div class="thumb t4" style="aspect-ratio:1"></div></div></div>
+ <div class="card rise" style="--i:7"><h3 class="sec">Analyzers</h3>${D.an.map(a=>`<div class="mini">${st(a)}<span class="ell">${a[0]}</span><span class="muted ell">${a[1]}</span></div>`).join('')}</div>
+</main></div>`,
+
+C:()=>`<div class="C">
+ <div class="head rise"><span class="logo">✦ steglab</span><span class="grow"></span><span class="pill">26 / 30 done</span><button class="btn sm">history</button></div>
+ <div class="intake rise" style="--i:1"><div style="display:grid;gap:10px"><div class="drop" style="flex-direction:row;justify-content:center;padding:14px"><b class="ell">Drop a file</b><span>or browse</span></div><input class="input" type="password" placeholder="Password (optional)"></div><div style="display:grid;gap:10px;justify-items:end">${deep}<button class="btn">Analyze</button></div></div>
+ <div class="hl dark" style="--i:2"><div class="in" style="padding:0"><div style="display:flex;"><div style="width:6px;background:linear-gradient(180deg,#fff,#555)"></div><div style="padding:16px 18px;flex:1"><div class="row" style="margin-bottom:6px"><span class="badge">Highlights</span><span class="grow"></span><span class="muted" style="font-size:12px">3</span></div>${D.finds.map((f,i)=>find(f,i)).join('')}</div></div></div></div>
+ <div class="strip rise" style="--i:5"><div class="thumb t1"></div><div class="thumb t2"></div><div class="thumb t3"></div><div class="thumb t4"></div></div>
+ <table class="rise" style="--i:6"><colgroup><col style="width:44px"><col><col style="width:34%"><col style="width:110px"></colgroup><thead><tr><th>#</th><th>Analyzer</th><th>Result</th><th>Status</th></tr></thead><tbody>
+ ${D.an.map((a,i)=>`<tr><td class="n">${String(i+1).padStart(2,'0')}</td><td>${a[0]}</td><td class="muted">${a[1]}</td><td><span class="row" style="gap:7px">${st(a)}${{ok:'ok',found:'found',run:'running',miss:'missing'}[a[2]]}</span></td></tr>`).join('')}
+ </tbody></table></div>`,
+
+D:()=>`<div class="D"><div class="stagebox">
+ <div class="nav rise"><span class="logo">✦ steglab</span><button class="btn sm">history</button></div>
+ <div class="big t1 rise" style="--i:1"><div class="over"><span class="glass ell" style="max-width:62%">${esc(D.file)}</span><button class="btn sm">${lens} Lens</button></div></div>
+ <div class="float">${hl(false)}</div></div>
+ <div class="body">
+  <div class="upl rise" style="--i:5"><div><label class="lbl">File</label><div class="drop" style="padding:11px"><span class="ell" style="max-width:100%">Choose another…</span></div></div><div><label class="lbl">Password (optional)</label><input class="input" type="password" placeholder="Only if needed"></div><button class="btn">Analyze</button></div>
+  <div class="rise" style="--i:6"><h3 class="sec">Recovered images</h3><div class="mosaic"><div class="thumb t2"></div><div class="thumb t3"></div><div class="thumb t4"></div><div class="thumb t1"></div><div class="thumb t2"></div></div></div>
+  <div class="rise" style="--i:7"><h3 class="sec">Analyzers</h3><div class="chips">${D.an.map(a=>`<span class="pill">${st(a)}${a[0]}</span>`).join('')}</div></div>
+ </div></div>`,
+
+E:()=>`<div class="E">
+ <div class="nav rise"><span class="logo">✦ steglab</span><button class="btn sm">history</button></div>
+ <div class="c4 r2" style="display:grid">${hl(true,'style="height:100%"').replace('class="in"','class="in" style="height:100%"')}</div>
+ <div class="card c2 rise" style="--i:2;display:grid;place-items:center;align-content:center;gap:8px;padding:12px"><div class="ring" data-t="26/30"></div><span class="muted" style="font-size:12px">analyzers done</span></div>
+ <div class="card c2 rise tile" style="--i:3;padding:12px"><div class="thumb t1"></div><div class="ell"><b>${esc(D.file)}</b></div><button class="btn sm ghost">${lens} Lens</button></div>
+ <div class="card c3 rise" style="--i:4;display:grid;gap:10px;align-content:start">${upload()}</div>
+ <div class="card c3 rise" style="--i:5;display:grid;gap:12px;align-content:start"><h3 class="sec" style="margin:0">Recovered</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="thumb t2" style="aspect-ratio:1"></div><div class="thumb t3" style="aspect-ratio:1"></div><div class="thumb t4" style="aspect-ratio:1"></div></div>${deep}<button class="btn block">Analyze</button></div>
+ <div class="card c6 rise" style="--i:6"><h3 class="sec">Analyzers</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${D.an.map(a=>`<div class="pill" style="justify-content:flex-start;padding:9px 12px;border-radius:12px">${st(a)}<span class="ell">${a[0]}</span></div>`).join('')}</div></div>
+ </div>`
+};
+const META={A:['A · Paper','Classic single column, closest to your reference'],B:['B · Split','Sticky input rail, results on the right, inverted highlight'],C:['C · Ledger','Dense and orderly: banner highlight, tabular analyzers'],D:['D · Gallery','Image-first; highlight floats over the picture'],E:['E · Bento','Tiles of different sizes, dark hero tile']};
+const stage=document.getElementById('stage');
+stage.innerHTML=Object.keys(V).map(k=>`<div class="slot" data-k="${k}"><div class="tag"><b>${META[k][0]}</b><span>${META[k][1]}</span><button class="btn sm ghost" data-x>Expand</button></div><div class="frame">${V[k]()}</div></div>`).join('');
+// theme / view / replay / expand
+const $=id=>document.getElementById(id);
+$('theme').onclick=e=>{const d=document.body.dataset.theme==='dark';document.body.dataset.theme=d?'light':'dark';e.target.textContent=d?'Dark mode':'Light mode'};
+$('view').onclick=e=>{stage.classList.toggle('grid');e.target.textContent=stage.classList.contains('grid')?'Strip view':'Grid view'};
+$('replay').onclick=()=>{stage.querySelectorAll('.frame').forEach(f=>{const h=f.innerHTML;f.innerHTML='';requestAnimationFrame(()=>f.innerHTML=h)})};
+stage.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const s=b.closest('.slot');const on=s.classList.toggle('full');b.textContent=on?'Close':'Expand'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.slot.full').forEach(s=>{s.classList.remove('full');s.querySelector('[data-x]').textContent='Expand'})});
+</script></body></html>

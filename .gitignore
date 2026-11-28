@@ -1,0 +1,11 @@
+# third-party clones and locally built tools (large, not ours)
+sources/
+tools/
+# backend runtime / generated
+backend/.venv/
+backend/data/
+backend/tests/samples/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
