@@ -131,7 +131,7 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 <div id="vw" aria-hidden="true"><div class="dlg" role="dialog" aria-modal="true" aria-label="File viewer">
  <div class="bar2"><b id="vt"></b><span class="pill" id="vm"></span><span class="grow"></span>
   <button class="btn sm ghost" id="vp" type="button" title="Previous (←)">←</button><button class="btn sm ghost" id="vn" type="button" title="Next (→)">→</button>
-  <button class="btn sm" id="vd" type="button">Download</button><button class="btn sm ghost" id="vx" type="button" title="Close (Esc)">✕</button></div>
+  <button class="btn sm ghost" id="vc" type="button" style="display:none">Copy text</button><button class="btn sm" id="vd" type="button">Download</button><button class="btn sm ghost" id="vx" type="button" title="Close (Esc)">✕</button></div>
  <div class="bd" id="vb"></div><div class="note" id="vnote"></div></div></div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -200,7 +200,7 @@ function render(id,s){
   cards.set(r.id,{el,sig})}}
 
 /* ---- file viewer popup ---- */
-let vIdx=0,vList=[],vTok=0;
+let vIdx=0,vList=[],vTok=0,vText=null;
 function openText(name,text,size){vList=[{name,type:'text',size,local:text}];vIdx=0;showV()}
 function openViewer(list,i){vList=list;vIdx=i;showV()}
 function closeViewer(){$('vw').classList.remove('open');$('vw').setAttribute('aria-hidden','true');vTok++;$('vb').innerHTML=''}
@@ -212,7 +212,7 @@ async function readCapped(url,cap){const r=await fetch(u(url));const rd=r.body.g
 async function showV(){const f=vList[vIdx],tok=++vTok,v=$('vw');if(!f)return;
  v.classList.add('open');v.setAttribute('aria-hidden','false');
  $('vt').textContent=f.name||'file';$('vm').textContent=[f.type,f.size!=null?fmt(f.size):''].filter(Boolean).join(' · ');
- $('vp').style.visibility=$('vn').style.visibility=vList.length>1?'visible':'hidden';$('vd').onclick=()=>f.local!=null?(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.local]));a.download=f.name;a.click()})():download(f.url,f.name);$('vnote').textContent='';
+ $('vp').style.visibility=$('vn').style.visibility=vList.length>1?'visible':'hidden';$('vd').onclick=()=>f.local!=null?(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.local]));a.download=f.name;a.click()})():download(f.url,f.name);$('vnote').textContent='';$('vc').style.display='none';vText=null;
  const body=$('vb'),isI=f.is_image||/^(png|jpe?g|gif|bmp|webp|tiff?)$/.test(f.type||'')||/\.(png|jpe?g|gif|bmp|webp)$/i.test(f.name||'');
  if(isI){body.innerHTML=`<img src="${u(f.url)}" alt="${esc(f.name)}">`;return}
  if(/^(wav|mp3|ogg|flac)$/.test(f.type||'')){body.innerHTML=`<audio controls src="${u(f.url)}"></audio>`;return}
@@ -221,8 +221,14 @@ async function showV(){const f=vList[vIdx],tok=++vTok,v=$('vw');if(!f)return;
   let printable=0;for(const c of bytes.subarray(0,4096))if((c>=32&&c<127)||c===9||c===10||c===13)printable++;
   const asText=f.type==='text'||(bytes.length&&printable/Math.min(bytes.length,4096)>0.95);
   body.innerHTML='<pre></pre>';body.firstChild.textContent=asText?new TextDecoder('utf-8',{fatal:false}).decode(bytes):hexdump(bytes.subarray(0,4096));
+  if(asText){vText={text:new TextDecoder('utf-8',{fatal:false}).decode(bytes),more,url:f.url};$('vc').style.display=''}
   $('vnote').textContent=(asText?'':'Binary file: showing the first 4 KB as hex. ')+(more?'Preview truncated to the first 256 KB; download for the whole file.':'')}
  catch{if(tok===vTok)body.innerHTML='<span class="muted">Could not load a preview. Use Download.</span>'}}
+async function copyText(text){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)throw new Error('copy blocked')}}
+$('vc').onclick=async()=>{const b=$('vc');if(!vText)return;const old=b.textContent;
+ try{let t=vText.text;if(vText.more){b.textContent='Copying…';t=await (await fetch(u(vText.url))).text()}   // preview was truncated: copy the whole file
+  await copyText(t);b.textContent='Copied ✓'}catch{b.textContent='Copy failed'}
+ setTimeout(()=>{b.textContent='Copy text'},1600)};
 $('vx').onclick=closeViewer;$('vw').addEventListener('click',e=>{if(e.target===$('vw'))closeViewer()});
 $('vp').onclick=()=>{vIdx=(vIdx-1+vList.length)%vList.length;showV()};$('vn').onclick=()=>{vIdx=(vIdx+1)%vList.length;showV()};
 document.addEventListener('keydown',e=>{if(!$('vw').classList.contains('open'))return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft'&&vList.length>1)$('vp').click();else if(e.key==='ArrowRight'&&vList.length>1)$('vn').click()});
