@@ -43,7 +43,7 @@ main{padding:26px 26px 36px;display:flex;flex-direction:column;gap:20px;align-co
 .thumb{border-radius:14px;corner-shape:squircle;overflow:hidden;background:var(--line);display:block;width:100%}
 .preview{aspect-ratio:4/3;display:grid;place-items:center;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/16px 16px}
 .preview img{width:100%;height:100%;object-fit:contain;display:block}
-.preview .ph{font:300 40px var(--rebond);color:var(--muted)}
+.preview.txt{display:block;aspect-ratio:auto;max-height:240px;overflow:auto;cursor:pointer;background:var(--surface);border:1px solid var(--line)}.preview.txt pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--text)}.preview.txt:hover{border-color:var(--muted)}.preview .ph{font:300 40px var(--rebond);color:var(--muted)}
 .bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#111,#888);transition:width .6s var(--ease)}
 [data-theme=dark] .bar i{background:linear-gradient(90deg,#555,#eee)}
 .sec{font:400 17px var(--rebond);letter-spacing:-.01em;margin:0 0 10px}
@@ -145,9 +145,14 @@ let timer,cur=null,blobUrl=null,showAll=false;
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
 const isImg=t=>/^(png|jpeg|gif|bmp|webp|tiff)$/.test(t||'');
 /* ---- file picking ---- */
+function previewBytes(bytes,ext){const box=$('preview');let pr=0;for(const c of bytes)if((c>=32&&c<127)||c===9||c===10||c===13||c>=128)pr++;
+ if(bytes.length&&pr/bytes.length>0.95){box.className='thumb preview txt';box.innerHTML='<pre></pre>';box.firstChild.textContent=new TextDecoder().decode(bytes.subarray(0,2000))+(bytes.length>=2000?'\n…':'')}
+ else{box.className='thumb preview';box.innerHTML='<span class="ph">'+esc((ext||'file').slice(0,5))+'</span>'}}
+let pvOpen=null;$('preview').onclick=()=>{if($('preview').classList.contains('txt')&&pvOpen)pvOpen()};
 function picked(f){if(!f)return;$('dropT').textContent=f.name;$('dropS').textContent=fmt(f.size);
  if(blobUrl)URL.revokeObjectURL(blobUrl);
- if(/^image\//.test(f.type)){blobUrl=URL.createObjectURL(f);$('preview').innerHTML=`<img src="${blobUrl}" alt="">`}else $('preview').innerHTML='<span class="ph">'+esc((f.name.split('.').pop()||'file').slice(0,5))+'</span>';
+ if(/^image\//.test(f.type)){$('preview').className='thumb preview';blobUrl=URL.createObjectURL(f);$('preview').innerHTML=`<img src="${blobUrl}" alt="">`}else{$('preview').className='thumb preview';f.slice(0,4096).arrayBuffer().then(b=>previewBytes(new Uint8Array(b),f.name.split('.').pop()));
+  pvOpen=()=>f.slice(0,262144).arrayBuffer().then(b=>{const t=new TextDecoder().decode(b);openText(f.name,t,f.size)})}
  $('fname').innerHTML='<b>'+esc(f.name)+'</b>'}
 $('file').onchange=e=>picked(e.target.files[0]);
 const dr=$('drop');['dragenter','dragover'].forEach(n=>dr.addEventListener(n,e=>{e.preventDefault();dr.classList.add('over')}));
@@ -170,7 +175,7 @@ function resetResults(){cards.clear();sigs={};$('hl').innerHTML='';$('rec').inne
 function setIf(key,html,el){if(sigs[key]!==html){sigs[key]=html;el.innerHTML=html}}
 function render(id,s){
  const inp=s.input;$('fname').innerHTML='<b>'+esc(inp.name)+'</b> <span class="muted">· '+esc(inp.type)+' · '+fmt(inp.size)+'</span>';
- if(isImg(inp.type)){if(sigs.pv!==id){sigs.pv=id;$('preview').innerHTML=`<img src="${u(inp.url)}" alt="">`}$('revRow').style.display='flex';$('lensBtn').onclick=()=>reverseSearch('google',id,inp.name);$('yandexBtn').onclick=()=>reverseSearch('yandex',id,inp.name)}else $('revRow').style.display='none';
+ if(isImg(inp.type)){if(sigs.pv!==id){sigs.pv=id;$('preview').className='thumb preview';$('preview').innerHTML=`<img src="${u(inp.url)}" alt="">`}$('revRow').style.display='flex';$('lensBtn').onclick=()=>reverseSearch('google',id,inp.name);$('yandexBtn').onclick=()=>reverseSearch('yandex',id,inp.name)}else $('revRow').style.display='none';if(sigs.pv!==id){sigs.pv=id;const iu='/api/jobs/'+id+'/input';readCapped(iu,4096).then(r=>previewBytes(r.bytes,inp.type));pvOpen=()=>openViewer([{name:inp.name,url:iu,type:inp.type==='unknown'?'text':inp.type,size:inp.size}],0)}
  $('prog').style.display='';const p=s.progress;$('pt').textContent=p.done+' / '+p.total;$('pb').style.width=(p.total?100*p.done/p.total:0)+'%';
  const all=s.highlights.filter(h=>h.confidence!=='low').sort((a,b)=>(b.confidence==='high')-(a.confidence==='high')),hs=showAll?all:all.slice(0,6),fin=s.status==='done';
  setIf('hl',hs.length?`<div class="hl"><div class="in"><div class="row" style="margin-bottom:6px"><span class="badge">Highlights</span><span class="grow"></span><span style="font-size:12px;color:#a8a8a8">${all.length} finding${all.length>1?'s':''}</span></div>${hs.map(h=>{const flag=(h.text.match(/[A-Za-z0-9_]{2,12}\{[ -~]{3,}\}/)||[])[0];return `<div class="find"><span class="dot ${h.confidence==='high'?'found':'ok'}" style="margin-top:6px"></span><div class="grow"><div><b style="font-weight:500">${esc(h.analyzer)}</b><span class="src">${h.confidence}</span></div><div class="t" style="color:#cfcfcf">${esc(h.text)}</div>${flag?`<code class="flag">${esc(flag)}</code>`:''}</div></div>`}).join('')}${all.length>6?`<button type="button" class="btn sm ghost" style="margin-top:10px" onclick="showAll=!showAll;sigs.hl=null;poll(cur)">${showAll?'Show fewer':'Show all '+all.length}</button>`:''}</div></div>`
@@ -196,6 +201,7 @@ function render(id,s){
 
 /* ---- file viewer popup ---- */
 let vIdx=0,vList=[],vTok=0;
+function openText(name,text,size){vList=[{name,type:'text',size,local:text}];vIdx=0;showV()}
 function openViewer(list,i){vList=list;vIdx=i;showV()}
 function closeViewer(){$('vw').classList.remove('open');$('vw').setAttribute('aria-hidden','true');vTok++;$('vb').innerHTML=''}
 async function download(url,name){try{const b=await (await fetch(u(url))).blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name||'file';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch{msg('Download failed.')}}
@@ -206,12 +212,12 @@ async function readCapped(url,cap){const r=await fetch(u(url));const rd=r.body.g
 async function showV(){const f=vList[vIdx],tok=++vTok,v=$('vw');if(!f)return;
  v.classList.add('open');v.setAttribute('aria-hidden','false');
  $('vt').textContent=f.name||'file';$('vm').textContent=[f.type,f.size!=null?fmt(f.size):''].filter(Boolean).join(' · ');
- $('vp').style.visibility=$('vn').style.visibility=vList.length>1?'visible':'hidden';$('vd').onclick=()=>download(f.url,f.name);$('vnote').textContent='';
+ $('vp').style.visibility=$('vn').style.visibility=vList.length>1?'visible':'hidden';$('vd').onclick=()=>f.local!=null?(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.local]));a.download=f.name;a.click()})():download(f.url,f.name);$('vnote').textContent='';
  const body=$('vb'),isI=f.is_image||/^(png|jpe?g|gif|bmp|webp|tiff?)$/.test(f.type||'')||/\.(png|jpe?g|gif|bmp|webp)$/i.test(f.name||'');
  if(isI){body.innerHTML=`<img src="${u(f.url)}" alt="${esc(f.name)}">`;return}
  if(/^(wav|mp3|ogg|flac)$/.test(f.type||'')){body.innerHTML=`<audio controls src="${u(f.url)}"></audio>`;return}
  body.innerHTML='<span class="muted">Loading…</span>';
- try{const {bytes,more}=await readCapped(f.url,262144);if(tok!==vTok)return;
+ try{const {bytes,more}=f.local!=null?{bytes:new TextEncoder().encode(f.local),more:false}:await readCapped(f.url,262144);if(tok!==vTok)return;
   let printable=0;for(const c of bytes.subarray(0,4096))if((c>=32&&c<127)||c===9||c===10||c===13)printable++;
   const asText=f.type==='text'||(bytes.length&&printable/Math.min(bytes.length,4096)>0.95);
   body.innerHTML='<pre></pre>';body.firstChild.textContent=asText?new TextDecoder('utf-8',{fatal:false}).decode(bytes):hexdump(bytes.subarray(0,4096));
