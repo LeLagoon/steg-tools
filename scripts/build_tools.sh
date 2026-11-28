@@ -89,6 +89,7 @@ if have outguess; then log "outguess: already built"; else
   fetch https://github.com/crorvick/outguess/archive/refs/heads/master.tar.gz "$B/outguess.tar.gz"
   tar xzf "$B/outguess.tar.gz" -C "$B/outguess" --strip-components=1
   ( cd "$B/outguess"; for d in . jpeg-6b-steg; do cp "$AM_DIR/config.sub" "$AM_DIR/config.guess" "$d/"; done   # (outguess ships a ./missing directory, so no fix_autotools)
+    unset CPPFLAGS LDFLAGS      # must use the bundled patched libjpeg 6b, not the Homebrew one
     export CFLAGS="-O2 -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-error -std=gnu89"
     ./configure --prefix="$P" --with-generic-jpeg >cfg.log 2>&1
     make >make.log 2>&1
