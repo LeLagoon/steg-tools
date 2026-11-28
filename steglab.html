@@ -33,7 +33,7 @@ main{padding:26px 26px 36px;display:flex;flex-direction:column;gap:20px;align-co
 .drop:hover,.drop.over{border-color:#111;transform:translateY(-1px)}[data-theme=dark] .drop:hover,[data-theme=dark] .drop.over{border-color:#888}
 .drop b{color:var(--text);font:500 15px var(--rebond);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drop span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.lbl{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.lbl{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 .muted{color:var(--muted)}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;align-items:center;gap:10px}.grow{flex:1}
 .toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
@@ -48,7 +48,7 @@ main{padding:26px 26px 36px;display:flex;flex-direction:column;gap:20px;align-co
 [data-theme=dark] .bar i{background:linear-gradient(90deg,#555,#eee)}
 .sec{font:400 17px var(--rebond);letter-spacing:-.01em;margin:0 0 10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;corner-shape:squircle;box-shadow:var(--shadow);padding:18px;overflow:hidden}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
 .dot.found{background:var(--warn);box-shadow:0 0 0 3px rgba(224,138,30,.18)}.dot.ok{background:var(--ok)}.dot.miss,.dot.skipped,.dot.pending{background:#bbb}.dot.error,.dot.timeout{background:var(--bad)}
 .dot.running{background:transparent;border:2px solid var(--muted);border-top-color:transparent;animation:spin .8s linear infinite}
@@ -61,18 +61,18 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 .hl .in::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 1.6s var(--ease) 1s 1 forwards;pointer-events:none;mix-blend-mode:overlay}
 @keyframes sheen{to{transform:translateX(120%)}}
 .hl.quiet{animation:pop .9s var(--ease) both;background:var(--line);box-shadow:none}.hl.quiet .in{background:var(--surface);color:var(--muted)}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:#fff;color:#000}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:#fff;color:#000}
 .hl.quiet .badge{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
 .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn)}.hl.quiet .badge::before{background:var(--muted)}
 .find{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);animation:rise .6s var(--ease) both}.find:first-of-type{border-top:0}
-.find .t{overflow-wrap:anywhere}.find .src{font-size:11px;color:#a8a8a8;margin-left:6px}
+.find .t{overflow-wrap:anywhere}.find .src{font-size:12px;color:#a8a8a8;margin-left:6px}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .rise{animation:rise .7s var(--ease) both}
 /* recovered */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .grid a{display:block;aspect-ratio:1;border-radius:14px;corner-shape:squircle;overflow:hidden;background:repeating-conic-gradient(rgba(127,127,127,.15) 0 25%,transparent 0 50%) 0 0/14px 14px;position:relative;transition:transform .4s var(--ease),box-shadow .4s var(--ease);border:1px solid var(--line)}
 .grid a:hover{transform:translateY(-2px);box-shadow:var(--shadow)}.grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-.grid a span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid a span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:4px}
 .files a{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:12px;corner-shape:squircle;background:var(--soft);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:13px;transition:transform .3s var(--ease),border-color .3s}
 .files a:hover{transform:translateY(-1px);border-color:var(--muted)}.files a span:last-child{color:var(--muted);white-space:nowrap}
@@ -84,7 +84,7 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 .an .body{padding:2px 0 12px 18px;display:grid;gap:10px}
 .an pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;padding:10px 12px;border-radius:12px;corner-shape:squircle;background:var(--soft);border:1px solid var(--line);font:12px ui-monospace,Menlo,monospace}
 .an .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.an .imgs a{display:block}.an .imgs img{width:100%;border-radius:10px;display:block;background:var(--soft);image-rendering:pixelated}
-.an .cap{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an .cap{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .err{color:var(--bad);font-size:12px}
 #msg{display:none;padding:10px 14px;border-radius:14px;corner-shape:squircle;background:rgba(221,51,51,.1);color:var(--bad);font-size:13px}
 
@@ -112,7 +112,7 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
  <div class="row" id="revRow" style="display:none;flex-wrap:wrap;gap:8px">
   <button class="btn sm ghost" id="lensBtn" type="button" title="Uploads this image to Google"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Google Lens</button>
   <button class="btn sm ghost" id="yandexBtn" type="button" title="Uploads this image to Yandex"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Yandex</button>
-  <span class="muted" style="font-size:11px;flex-basis:100%">Reverse image search uploads the image to that service.</span>
+  <span class="muted" style="font-size:12px;flex-basis:100%">Reverse image search uploads the image to that service.</span>
  </div>
  <form id="f" style="display:flex;flex-direction:column;gap:14px">
   <label class="drop" id="drop"><b id="dropT">Drop a file or click to browse</b><span id="dropS">image · wav · anything — up to 50 MB</span><input type="file" name="file" id="file" hidden required></label>
