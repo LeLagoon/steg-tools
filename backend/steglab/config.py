@@ -33,7 +33,9 @@ def tool_path(name: str) -> str | None:
     import sys
     venv_bin = os.path.dirname(sys.executable)           # tools pip-installed into the backend venv
     local_bin = str(Path(__file__).resolve().parents[2] / "tools" / "prefix" / "bin")   # tools built into <repo>/tools/prefix
-    return shutil.which(name, path=os.pathsep.join([venv_bin, local_bin, os.environ.get("PATH", os.defpath), "/opt/homebrew/bin", os.path.expanduser("~/go/bin")]))
+    import glob
+    extra = ["/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/go/bin")] + sorted(glob.glob(os.path.expanduser("~/.gem/ruby/*/bin")))
+    return shutil.which(name, path=os.pathsep.join([venv_bin, local_bin, "/opt/homebrew/opt/openjdk/bin", os.environ.get("PATH", os.defpath)] + extra))
 
 
 # OpenStego is a jar, not a binary on PATH.

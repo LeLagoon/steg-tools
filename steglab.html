@@ -5,7 +5,7 @@
 <style>
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 :root{--rebond:"ES Rebond Grotesque TRIAL","Rebond Grotesque","Rebond",-apple-system,sans-serif;--helv:"Helvetica Neue",Helvetica,Arial,sans-serif;--ease:cubic-bezier(.2,.8,.2,1);
- --bg:#ececec;--panel:#fff;--surface:#fff;--soft:#f6f6f6;--line:#e7e7e7;--text:#111;--muted:#7a7a7a;--ok:#18a058;--warn:#e08a1e;--bad:#d33;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18)}
+ --bg:#ececec;--panel:#fff;--surface:#fff;--soft:#f6f6f6;--line:#e7e7e7;--text:#111;--muted:#666;--ok:#18a058;--warn:#e08a1e;--bad:#d33;--shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -14px rgba(0,0,0,.18)}
 [data-theme=dark]{--bg:#050505;--panel:#0b0b0b;--surface:#141414;--soft:#1a1a1a;--line:#262626;--text:#f2f2f2;--muted:#8d8d8d;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 24px -14px #000;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font:14px/1.45 var(--helv);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding:24px}
@@ -63,8 +63,7 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 .hl.quiet{animation:pop .9s var(--ease) both;background:var(--line);box-shadow:none}.hl.quiet .in{background:var(--surface);color:var(--muted)}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:#fff;color:#000}
 .hl.quiet .badge{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
-.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn);animation:beat 1.6s ease-in-out infinite}.hl.quiet .badge::before{background:var(--muted);animation:none}
-@keyframes beat{50%{transform:scale(1.5);opacity:.5}}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn)}.hl.quiet .badge::before{background:var(--muted)}
 .find{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(127,127,127,.25);animation:rise .6s var(--ease) both}.find:first-of-type{border-top:0}
 .find .t{overflow-wrap:anywhere}.find .src{font-size:11px;color:#a8a8a8;margin-left:6px}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
