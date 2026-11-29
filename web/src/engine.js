@@ -21,7 +21,9 @@ class Slot {
   }
   spawn() {
     this.worker = new Worker(this.url, { type: "module" });
+    this.kids = new Map();
     this.worker.onmessage = (ev) => {
+      if (ev.data.spawn) return this.relay(ev.data.spawn);
       const { rid, ok, out, error } = ev.data;
       const p = this.pending.get(rid);
       if (!p) return;
@@ -31,6 +33,18 @@ class Slot {
     this.worker.onerror = (e) => { for (const p of this.pending.values()) p.reject(new Error(e.message || "worker error")); this.pending.clear(); };
     this.ready = this.call("init");
   }
+  // The analysis worker cannot always start workers itself, so it asks the page to run a helper worker for it
+  // (used to scan several slices of stegseek's seed space at once).
+  relay({ sid, url, msg, stop }) {
+    if (stop) { this.kids.get(sid)?.terminate(); this.kids.delete(sid); return; }
+    const reply = (m, t = []) => this.worker.postMessage({ spawned: sid, ...m }, t);
+    let k;
+    try { k = new Worker(url, { type: "module" }); } catch (e) { reply({ failed: String(e) }); return; }
+    this.kids.set(sid, k);
+    k.onmessage = (ev) => reply({ data: ev.data }, ev.data.out ? Object.values(ev.data.out.files || {}).map((u) => u.buffer) : []);
+    k.onerror = (ev) => reply({ failed: ev.message || "helper worker failed" });
+    k.postMessage(msg);
+  }
   call(type, args = {}, transfer = []) {
     return new Promise((resolve, reject) => {
       const rid = ++this.rid;
@@ -38,7 +52,7 @@ class Slot {
       this.worker.postMessage({ rid, type, ...args }, transfer);
     });
   }
-  kill() { this.worker.terminate(); for (const p of this.pending.values()) p.reject(new Error("terminated")); this.pending.clear(); }
+  kill() { for (const k of this.kids.values()) k.terminate(); this.kids.clear(); this.worker.terminate(); for (const p of this.pending.values()) p.reject(new Error("terminated")); this.pending.clear(); }
 }
 
 export class Engine {

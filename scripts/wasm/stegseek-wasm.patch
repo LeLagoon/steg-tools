@@ -1,0 +1,49 @@
+--- SeedCracker.cc
++++ SeedCracker.cc
+@@ -33,36 +33,18 @@
+ #include "error.h"
+ 
+ void SeedCracker::crack() {
+-    // Initialize threads
+-    std::vector<std::thread> ThreadPool;
+-    unsigned int threads = Args.Threads.getValue();
+-    bool metricsEnabled = Args.Verbosity.getValue() != QUIET;
+-
+-    // Add a thread to keep track of metrics
+-    if (metricsEnabled) {
+-        ThreadPool.push_back(std::thread([this] { metrics(UWORD32_MAX); }));
++    // steglab (browser build): a page cannot run std::thread. Each WebAssembly instance scans one slice of the
++    // seed space, given as STEGSEEK_PART="i/n" in its environment; the page starts n instances in n Web Workers.
++    unsigned long part = 0, parts = 1;
++    if (const char *e = getenv("STEGSEEK_PART")) {
++        sscanf(e, "%lu/%lu", &part, &parts);
++        if (parts == 0 || part >= parts) { part = 0; parts = 1; }
+     }
+-
+-    // Add n worker threads
+-    unsigned int part = UWORD32_MAX / threads;
+-    for (unsigned int i = 0; i < threads; i++) {
+-        ThreadPool.push_back(std::thread([this, i, part, metricsEnabled] {
+-            consume(i * part, (i + 1) * part, metricsEnabled);
+-        }));
+-    }
+-
+-    // Join all worker threads
+-    for (unsigned int i = 0; i < threads; i++) {
+-        ThreadPool.back().join();
+-        ThreadPool.pop_back();
+-    }
+-
+-    // Set stopped flag and terminate the metrics thread
++    unsigned long width = (unsigned long)UWORD32_MAX / parts;
++    unsigned long from = part * width;
++    unsigned long to = (part + 1 == parts) ? (unsigned long)UWORD32_MAX : from + width;
++    consume((unsigned int)from, (unsigned int)to, false);
+     stopped = true;
+-    if (metricsEnabled) {
+-        ThreadPool.back().join();
+-        ThreadPool.pop_back();
+-    }
+ 
+     // If we didn't find a passphrase, throw an error.
+     if (!success) {

@@ -18,7 +18,120 @@ from .util import CmdResult
 _MAX_IN = 64 * 1024 * 1024
 
 
+# ------------------------------------------------------------------ tools implemented in Python (run in this worker)
+def _shims() -> None:
+    """binwalk 2.x predates Python 3.12 (`imp`) and expects a Unix host (`pwd`, `grp`)."""
+    import importlib.util
+    import sys
+    import types
+    if "imp" not in sys.modules:
+        imp = types.ModuleType("imp")
+
+        def load_source(name, path):
+            spec = importlib.util.spec_from_file_location(name, path)
+            m = importlib.util.module_from_spec(spec)
+            sys.modules[name] = m
+            spec.loader.exec_module(m)
+            return m
+        imp.load_source = load_source
+        sys.modules["imp"] = imp
+    for n in ("pwd", "grp"):
+        try:
+            __import__(n)
+        except ImportError:
+            m = types.ModuleType(n)
+            m.getpwuid = m.getpwnam = lambda *a: types.SimpleNamespace(pw_name="user", pw_uid=0, pw_gid=0, pw_dir="/tmp")
+            sys.modules[n] = m
+
+
+def _binwalk(args: list, cwd: Path, stdin: bytes | None) -> tuple[int, bytes, bytes]:
+    """Signature scan with the real binwalk 2.3.4 engine. Extraction needs external unpackers, so it is skipped
+    (the foremost / embedded-files analyzers carve instead)."""
+    _shims()
+    import binwalk
+    path = str(args[-1])
+    data = Path(path).read_bytes()
+    inside: list = []                       # zlib data that PNG itself stores in these chunks is not "embedded" data
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        pos = 8
+        while pos + 8 <= len(data):
+            ln = int.from_bytes(data[pos:pos + 4], "big")
+            if data[pos + 4:pos + 8] in (b"IDAT", b"zTXt", b"iTXt", b"iCCP"):
+                inside.append((pos + 8, pos + 8 + ln))
+            pos += 12 + ln
+    rows = []
+    for m in binwalk.scan(path, signature=True, quiet=True):
+        for r in m.results:
+            if getattr(r, "invalid", False):
+                continue
+            if r.description.startswith("Zlib") and any(a <= r.offset < b for a, b in inside):
+                continue
+            rows.append((r.offset, r.description))
+    out = ["DECIMAL       HEXADECIMAL     DESCRIPTION", "-" * 80]
+    out += [f"{off:<13d} 0x{off:<13X} {desc}" for off, desc in rows]
+    return 0, ("\n".join(out) + "\n").encode(), b""
+
+
+def _stegx(args: list, cwd: Path, stdin: bytes | None) -> tuple[int, bytes, bytes]:
+    import contextlib
+    import io
+    import sys
+    from stegx import cli, kdf
+    import js
+    from pyodide.ffi import to_js
+
+    def _argon2(secret, salt, time_cost, memory_cost, parallelism, hash_len, type=None):
+        return js.steglabArgon2(to_js(bytes(secret)), to_js(bytes(salt)), time_cost, memory_cost, parallelism, hash_len).to_py().tobytes()
+    kdf.hash_secret_raw = _argon2
+    out, err = io.StringIO(), io.StringIO()
+    old_argv, old_in = sys.argv, sys.stdin
+    sys.argv = ["stegx"] + [str(a) for a in args]
+    sys.stdin = io.StringIO((stdin or b"").decode("utf-8", "replace"))
+    code = 0
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = cli.main()
+                code = rc if isinstance(rc, int) else 0
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    finally:
+        sys.argv, sys.stdin = old_argv, old_in
+    return code, out.getvalue().encode(), err.getvalue().encode()
+
+
+def _openstego(args: list, cwd: Path, stdin: bytes | None) -> tuple[int, bytes, bytes]:
+    """Stand-in for `openstego extract -a randomlsb -sf IMG -xd DIR [-p PW] [--cryptalgo A]` (pure-Python port)."""
+    from . import openstego_py
+    a = [str(x) for x in args]
+
+    def opt(flag: str) -> str:
+        return a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else ""
+
+    src, outdir, pw = opt("-sf"), opt("-xd"), opt("-p")
+    try:
+        name, data = openstego_py.extract(Path(src).read_bytes(), pw)
+    except openstego_py.OpenStegoError as e:
+        return 1, b"", f"OpenStego: {e}\n".encode()
+    except Exception as e:  # unreadable image etc.
+        return 1, b"", f"OpenStego: {e}\n".encode()
+    name = Path(name).name or "extracted.bin"
+    Path(outdir).mkdir(parents=True, exist_ok=True)
+    (Path(outdir) / name).write_bytes(data)
+    return 0, f"Extracted file: {name}\n".encode(), b""
+
+
+PY_TOOLS = {"binwalk": _binwalk, "stegx": _stegx, "openstego": _openstego}
+
+
 async def run_tool(name: str, args: list, cwd: Path, stdin: bytes | None) -> CmdResult:
+    if name in PY_TOOLS:
+        t0 = time.monotonic()
+        try:
+            code, out, err = PY_TOOLS[name](args[1:], cwd, stdin)
+        except Exception as e:  # noqa: BLE001
+            code, out, err = 1, b"", f"{name} failed: {type(e).__name__}: {e}".encode()
+        return CmdResult(list(args), code, out, err, False, time.monotonic() - t0)
     import js
     from pyodide.ffi import to_js
     t0 = time.monotonic()
@@ -55,6 +168,7 @@ def begin(tools: list, job_id: str, name: str, data: bytes, password: str, deep:
     data = bytes(data)
     config.BROWSER_TOOLS.clear()
     config.BROWSER_TOOLS.update(list(tools))
+    config.BROWSER_TOOLS.update(PY_TOOLS)
     d = config.DATA_DIR / "jobs" / job_id
     (d / "input").mkdir(parents=True, exist_ok=True)
     inp = d / "input" / "original"

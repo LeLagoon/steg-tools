@@ -10,7 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const dist = path.join(here, "dist");
 const nm = (p) => path.join(here, "node_modules", p);
-const PY_PACKAGES = ["numpy", "pillow", "scipy", "cryptography", "lzma"];
+const PY_PACKAGES = ["numpy", "pillow", "scipy", "cryptography", "lzma", "argon2-cffi", "tqdm", "ssl"];
 const GEMS = [["zsteg", "0.2.14"], ["zpng", "0.4.6"], ["iostruct", "0.7.0"], ["rainbow", "3.1.1"]];
 
 fs.rmSync(dist, { recursive: true, force: true });
@@ -19,7 +19,7 @@ fs.mkdirSync(path.join(dist, "perl"), { recursive: true });
 fs.mkdirSync(path.join(dist, "pyodide"), { recursive: true });
 
 // 1. JavaScript (worker + engine)
-await build({ entryPoints: { worker: "src/worker.js", engine: "src/engine.js" }, outdir: dist, bundle: true, format: "esm",
+await build({ entryPoints: { worker: "src/worker.js", engine: "src/engine.js", toolworker: "src/tools/toolworker.js" }, outdir: dist, bundle: true, format: "esm",
   platform: "browser", external: ["node:*"], target: "es2022", minify: true, logLevel: "warning", legalComments: "none" });
 
 // 2. UI (same file the local server serves) + icon
@@ -71,6 +71,24 @@ fs.writeFileSync(path.join(dist, "ruby/rbgems.json"), JSON.stringify(flat));
 
 // 6. Perl (ExifTool)
 fs.copyFileSync(nm("@6over3/zeroperl-ts/dist/esm/zeroperl.wasm"), path.join(dist, "perl/zeroperl.wasm"));
+
+// 7. Pure-Python third-party tools run inside Pyodide: binwalk 2.3.4 (signature scan) and StegX 2.0.1 (pinned downloads)
+{
+  const dl = path.join(here, ".build/pylib-dl"); fs.mkdirSync(dl, { recursive: true });
+  const lib = path.join(here, ".build/pylib"); fs.rmSync(lib, { recursive: true, force: true }); fs.mkdirSync(lib, { recursive: true });
+  const bwTgz = path.join(dl, "binwalk-2.3.4.tgz");
+  if (!fs.existsSync(bwTgz)) fs.writeFileSync(bwTgz, Buffer.from(await (await fetch("https://github.com/ReFirmLabs/binwalk/archive/refs/tags/v2.3.4.tar.gz")).arrayBuffer()));
+  execFileSync("tar", ["-xzf", bwTgz, "-C", dl]);
+  fs.cpSync(path.join(dl, "binwalk-2.3.4/src/binwalk"), path.join(lib, "binwalk"), { recursive: true, filter: (x) => !/__pycache__/.test(x) });
+  fs.writeFileSync(path.join(lib, "binwalk/core/version.py"), "__version__ = '2.3.4'\nget_version = lambda: __version__\n");
+  execFileSync("python3", ["-m", "pip", "download", "stegx-cli==2.0.1", "--no-deps", "-d", dl], { stdio: "pipe" });
+  execFileSync("python3", ["-m", "zipfile", "-e", path.join(dl, "stegx_cli-2.0.1-py3-none-any.whl"), lib]);
+  fs.rmSync(path.join(lib, "stegx_cli-2.0.1.dist-info"), { recursive: true, force: true });
+  execFileSync("python3", ["-m", "zipfile", "-c", path.join(dist, "pylib.zip"), "binwalk", "stegx"], { cwd: lib });
+}
+
+// 8. Command-line tools compiled to WebAssembly (committed in web/wasm; rebuild with scripts/build_wasm.sh)
+fs.cpSync(path.join(here, "wasm"), path.join(dist, "wasm"), { recursive: true });
 
 const size = (d) => { let t = 0; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); t += e.isDirectory() ? size(p) : fs.statSync(p).size; } return t; };
 console.log(`built ${dist}  (${(size(dist) / 1048576).toFixed(1)} MB)`);

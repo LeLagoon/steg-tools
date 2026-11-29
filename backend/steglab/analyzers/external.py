@@ -270,8 +270,6 @@ class OpenStego(External):
             return True, ""
         if config.OPENSTEGO_JAR and Path(config.OPENSTEGO_JAR).is_file() and tool_path("java"):
             return True, ""
-        if config.BROWSER:
-            return False, "OpenStego is not in the browser build yet - run the local server (see the README) to use it"
         return False, "OpenStego not found (put `openstego` on PATH or set STEGLAB_OPENSTEGO_JAR to openstego.jar; needs Java)"
 
     def base(self) -> list:

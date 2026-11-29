@@ -10,10 +10,13 @@ Everything runs locally on your machine.
 installed and your file never leaves your computer. The first visit downloads tens of MB of tools, which your
 browser then caches.
 
-Available in the browser build today: all ~20 built-in Python checks (LSB scanners, PNG/WAV structure, audio and
-spectrograms, DCT/JPEG, text, archives), **ExifTool** and **zsteg**. The remaining external tools (steghide, stegseek,
-outguess, jsteg, OpenStego, StegX, pngcheck, foremost, binwalk, GraphicsMagick) are being added; until then they show
-"not in the browser build yet". Use Option 2 for those.
+Every analyzer runs in the browser build: the ~20 built-in Python checks (LSB scanners, PNG/WAV structure, audio and
+spectrograms, DCT/JPEG, text, archives), **ExifTool**, **zsteg**, **pngcheck**, **foremost**, **binwalk** (signature
+scan), **GraphicsMagick**, **steghide**, **stegseek**, **OutGuess**, **jsteg**, **OpenStego** and **StegX**. The
+command-line tools are compiled to WebAssembly (`web/wasm/`, rebuilt with `scripts/build_wasm.sh`); OpenStego is
+ported to Python. Differences from the local server: binwalk only scans (it cannot run external unpackers, foremost and
+the archive analyzer carve instead), and stegseek scans on up to 4 background threads, so a clean JPEG takes about a
+minute.
 
 Finished analyses are kept in your browser (IndexedDB: the file, its results and every recovered file) so they are
 still there after a reload; the last 15 are kept, up to ~600 MB. Nothing is sent anywhere, and the password is never
