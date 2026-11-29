@@ -16,7 +16,15 @@ const TOOLS = {
 const fetchFn = (url, init) => fetch(url, init);
 let py = null, bridge = null;
 
-globalThis.steglabRunTool = async (name, payload) => {
+// one tool at a time per worker (ExifTool briefly pretends to be a page, which other tools must not see)
+let toolLock = Promise.resolve();
+globalThis.steglabRunTool = (name, payload) => {
+  const run = toolLock.then(() => runTool(name, payload));
+  toolLock = run.catch(() => {});
+  return run;
+};
+
+async function runTool(name, payload) {
   const fn = TOOLS[name];
   if (!fn) return { code: 127, stdout: new Uint8Array(), stderr: new TextEncoder().encode(`${name}: unavailable in the browser build`) };
   const files = Object.fromEntries(Object.entries(payload.files || {}).map(([k, v]) => [k, v instanceof Uint8Array ? v : new Uint8Array(v)]));
@@ -25,7 +33,7 @@ globalThis.steglabRunTool = async (name, payload) => {
   } catch (e) {
     return { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(`${name} failed: ${e && e.message || e}`) };
   }
-};
+}
 
 // Argon2id for StegX: the Pyodide build of argon2 cannot start threads, so the reference C code is used, compiled
 // with ARGON2_NO_THREADS (lanes run one after another). Called synchronously from Python.

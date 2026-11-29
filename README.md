@@ -34,7 +34,7 @@ It is built from this repo by `.github/workflows/pages.yml` (`cd web && npm ci &
 
 Local preview: `cd web && npm ci && npm run build && python3 -m http.server -d dist 8765`, then open
 http://localhost:8765/. steghide and stegseek are GPL-licensed; their exact sources are pinned in `scripts/build_wasm.sh`
-(stegseek also has the one-line-class patch `scripts/wasm/stegseek-wasm.patch`).
+(stegseek also has a small patch, `scripts/wasm/stegseek-wasm.patch`).
 
 ## Option 2: run it locally with every tool (macOS or Debian/Ubuntu)
 
