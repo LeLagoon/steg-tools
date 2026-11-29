@@ -49,13 +49,18 @@ async function boot(base, fetchFn) {
 }
 
 export async function runZsteg(base, fetchFn, req) {
-  try {
-    return await runOnce(base, fetchFn, req);
-  } catch (e) {
-    if (!/handle index/.test(String(e && e.message || e))) throw e;
-    ready = null;                                  // the Ruby VM lost an object handle: start a fresh one and retry once
-    return await runOnce(base, fetchFn, req);
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await runOnce(base, fetchFn, req);
+    } catch (e) {
+      last = e;
+      // ruby.wasm now and then traps ("unreachable") or loses an object handle; a fresh VM runs the same scan fine
+      if (!/handle index|unreachable|memory access|RuntimeError/.test(String(e && e.message || e))) throw e;
+      ready = null;
+    }
   }
+  throw last;
 }
 
 async function runOnce(base, fetchFn, { args, files }) {
@@ -71,6 +76,8 @@ async function runOnce(base, fetchFn, { args, files }) {
     begin
       ZSteg::CLI::Cli.new($zsteg_args).run
     rescue SystemExit
+    rescue Exception => e
+      $zsteg_out.puts "zsteg error: #{e.class}: #{e.message}"
     ensure
       $stdout = STDOUT
     end
