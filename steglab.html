@@ -270,11 +270,13 @@ const REV={google:{tab:'steglab_lens',page:'https://lens.google.com/',name:'Goog
            yandex:{tab:'steglab_yandex',page:'https://yandex.com/images/',name:'Yandex Images'}};
 async function toPng(blob){if(blob.type==='image/png')return blob;const bmp=await createImageBitmap(blob),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;cv.getContext('2d').drawImage(bmp,0,0);return new Promise(r=>cv.toBlob(r,'image/png'))}
 async function reverseSearch(which,id,name){const c=REV[which];
+ // copy first, inside the click (a promise-backed ClipboardItem works in Chrome, Firefox and Safari); the new tab steals focus, which would make a later copy fail
+ let copied=false;
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':fetch(u(inUrl)).then(r=>r.blob()).then(toPng)})]);copied=true}catch(e){}
  const win=window.open(c.page||'about:blank',c.tab);   // no window features => a new tab in the same window
  if(!win){msg('The new tab was blocked - allow popups for this site.');return}
  if(c.page){   // Google and Yandex reject image posts from other sites (403), so hand the image over through the clipboard instead
-  try{const png=await toPng(await (await fetch(u(inUrl))).blob());await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);msg('Image copied - on the '+c.name+' tab press Ctrl+V (Cmd+V on a Mac) to search with it.')}
-  catch(e){msg('Could not copy the image automatically - save it from the preview and drop it onto the '+c.name+' tab.')}
+  msg(copied?'Image copied - on the '+c.name+' tab press Ctrl+V (Cmd+V on a Mac) to search with it.':'Could not copy the image automatically - save it from the preview and drop it onto the '+c.name+' tab.');
   return}
  const blob=await (await fetch(u(inUrl))).blob(),file=new File([blob],name||'image',{type:blob.type||'image/png'});
  const f=document.createElement('form');f.method='POST';f.enctype='multipart/form-data';f.target=c.tab;f.action=c.action;f.style.display='none';
