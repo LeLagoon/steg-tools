@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 
-from ..textscore import score_text
+from ..textscore import bigram_logprob, score_text
 import shlex
 from pathlib import Path
 
@@ -147,7 +147,11 @@ class Zsteg(External):
                 ext = w.group(2) if w else ""
                 if w and re.fullmatch(r"[A-Za-z0-9]{1,4}", ext) and 0 < int(w.group(1), 0) <= ctx.size * 8:
                     conf, score, key = "high", 70, "wbstego"
-            elif desc.startswith(("zlib:", "<OpenStego", "<Camouflage")):
+            elif desc.startswith("zlib:"):
+                # random data often "inflates" to binary garbage; real payloads show readable text or a file type
+                if desc.count("\\x") <= 3 and not desc.startswith('zlib: data="\\'):
+                    conf, score, key = "high", 90, desc[:60]
+            elif desc.startswith(("<OpenStego", "<Camouflage")):
                 conf, score, key = "high", 90, desc[:60]
             elif desc.startswith("file:") and re.search(
                     r"(?i)\b(PNG image|JPEG image|GIF image|Zip archive|gzip compressed|PDF document|7-zip|RAR archive|bzip2|XZ compressed|ELF|SQLite|Ogg data|RIFF|PE32|TIFF image|BMP image)", desc):
@@ -155,7 +159,10 @@ class Zsteg(External):
             elif desc.startswith("text:"):
                 body = desc[5:].strip().strip('"')
                 sc = score_text(body, bits=nbits)
-                short_ok = nbits is not None and nbits <= 2 and len(body) >= 5 and len(set(body)) >= 4   # e.g. a bare password in the low bit
+                letters = sum(c.isalpha() for c in body)
+                flips = sum(1 for a, b in zip(body, body[1:]) if a.isalpha() and b.isalpha() and a.islower() != b.islower())
+                short_ok = (nbits is not None and nbits <= 2 and len(body) >= 5 and len(set(body)) >= 4   # e.g. a bare password in the low bit
+                            and letters >= 0.9 * len(body) and flips <= 2 and bigram_logprob(body) > -3.2)
                 if sc.readable and (len(body) >= 12 or short_ok):
                     conf = "high" if (sc.value >= 80 and len(body) >= 12) else "medium"
                     score, key = sc.value + (10 if short_ok and len(body) < 12 else 0), "text:" + body[:40]
