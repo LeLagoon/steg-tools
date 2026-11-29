@@ -31,7 +31,7 @@ async function runTool(name, payload) {
   try {
     return await fn(BASE, fetchFn, { args: payload.args, files, cwd: payload.cwd, stdin: payload.stdin }, V);
   } catch (e) {
-    return { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(`${name} failed: ${e && e.message || e}`) };
+    return { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(`${name} failed: ${e && e.message || e}\n${e && e.stack ? String(e.stack).slice(0, 1500) : ""}`) };
   }
 }
 
