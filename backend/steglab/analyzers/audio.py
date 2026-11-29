@@ -7,7 +7,6 @@ from dataclasses import dataclass
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.signal import spectrogram as sp_spectrogram
 
 from .. import config
 from ..detect import guess_extension, identify, printable_prefix
@@ -130,12 +129,27 @@ def _magma() -> np.ndarray:
 _LUT = _magma()
 
 
+def _stft_magnitude(x: np.ndarray, nperseg: int, hop: int) -> np.ndarray:
+    """Hann-windowed, mean-removed short-time FFT magnitudes (frequency x time).
+
+    Same picture as scipy.signal.spectrogram(mode="magnitude") but frames are strided directly, so it also
+    works in 32-bit WebAssembly where scipy's intermediate sliding-window view exceeds the address space.
+    """
+    x = np.ascontiguousarray(x, dtype=np.float64)
+    if len(x) < nperseg:
+        x = np.pad(x, (0, nperseg - len(x)))
+    frames = (len(x) - nperseg) // hop + 1
+    view = np.lib.stride_tricks.as_strided(x, shape=(frames, nperseg), strides=(hop * x.strides[0], x.strides[0]), writeable=False)
+    win = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(nperseg) / nperseg)          # periodic Hann, as scipy uses
+    seg = (view - view.mean(axis=1, keepdims=True)) * win
+    return np.abs(np.fft.rfft(seg, axis=1)).T
+
+
 def spectrogram_image(x: np.ndarray, fs: int, nperseg: int, max_cols: int = 4000) -> Image.Image:
     n = len(x)
     nperseg = min(nperseg, max(n, 16))
     hop = max(nperseg // 4, -(-n // max_cols))
-    _f, _t, s = sp_spectrogram(x, fs=fs, window="hann", nperseg=nperseg, noverlap=max(0, nperseg - hop),
-                               mode="magnitude")
+    s = _stft_magnitude(x, nperseg, hop)
     if s.shape[1] > max_cols:
         k = -(-s.shape[1] // max_cols)
         trim = s.shape[1] // k * k

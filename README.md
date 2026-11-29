@@ -2,9 +2,22 @@
 
 An AperiSolve-style steganography analyser: upload any image / WAV / file (plus an optional password) and ~30
 analyzers run on it; recovered files and images are shown as soon as each analyzer finishes.
-Everything runs locally on your machine (`127.0.0.1:8000`).
+Everything runs locally on your machine.
 
-## Setup (macOS or Debian/Ubuntu)
+## Option 1: use it in the browser (no setup)
+
+**https://lelagoon.github.io/steg-tools/** runs the analyzers inside your browser tab (WebAssembly): nothing is
+installed and your file never leaves your computer. The first visit downloads roughly 40 MB of tools, which your
+browser then caches.
+
+Available in the browser build today: all ~20 built-in Python checks (LSB scanners, PNG/WAV structure, audio and
+spectrograms, DCT/JPEG, text, archives), **ExifTool** and **zsteg**. The remaining external tools (steghide, stegseek,
+outguess, jsteg, OpenStego, StegX, pngcheck, foremost, binwalk, GraphicsMagick) are being added; until then they show
+"not in the browser build yet". Use Option 2 for those.
+
+It is built from this repo by `.github/workflows/pages.yml` (`cd web && npm ci && npm run build` produces `web/dist`).
+
+## Option 2: run it locally with every tool (macOS or Debian/Ubuntu)
 
 ```bash
 git clone https://github.com/LeLagoon/steg-tools.git

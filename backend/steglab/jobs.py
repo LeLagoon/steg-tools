@@ -1,6 +1,8 @@
 """Job lifecycle: create, run analyzers in parallel, publish results progressively, compile output."""
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 import logging
 import re
@@ -19,11 +21,11 @@ from . import config
 from .analyzers import ordered
 from .filetype import MIME, groups_for, sniff
 from .model import (ERROR, FINISHED, FOUND, MISSING, OK, PENDING, RUNNING, SKIPPED, TIMEOUT, Ctx, Result)
+from .snapshot import CONF_RANK, build_snapshot
 from .util import safe_name, sha256_file
 
 log = logging.getLogger("steglab")
 JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
-CONF_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
 class Job:
@@ -133,7 +135,9 @@ class JobManager:
         res.status = RUNNING
         job.started[res.id] = t0 = time.monotonic()
         try:
-            analyzer.run(job.ctx, res)
+            out = analyzer.run(job.ctx, res)
+            if inspect.isawaitable(out):          # external-tool wrappers are coroutines (so the web build can await JS tools)
+                asyncio.run(out)
             if res.status in (PENDING, RUNNING):
                 res.status = FOUND if res.findings else OK
         except UnidentifiedImageError:
@@ -155,56 +159,16 @@ class JobManager:
         return f"/api/jobs/{job.id}/files/" + "/".join(quote(p) for p in rel.split("/"))
 
     def snapshot(self, job: Job) -> dict:
-        results, highlights, recovered, analysis_images = [], [], [], []
-        seen_hash = {job.input_sha}
+        rows = []
         for r in job.results:
-            if not r.final:
-                results.append({"id": r.id, "title": r.title, "category": r.category, "order": r.order,
-                                "needs_password": r.needs_password,
-                                "status": RUNNING if r.status == RUNNING else PENDING})
-                continue
-            d = r.to_dict()
-            scrub = lambda t: t.replace(str(job.dir), "<job>") if isinstance(t, str) else t   # never leak local paths
-            d["output"] = scrub(d["output"])
-            d["findings"] = [{**f, "text": scrub(f.get("text", ""))} for f in d["findings"]]
-            for f in d["files"]:
-                f["url"] = self.url(job, f["path"])
-            for im in d["images"]:
-                im["url"] = self.url(job, im["path"])
-                analysis_images.append({**im, "analyzer": r.id, "analyzer_title": r.title})
-            results.append(d)
-            groups: dict = {}
-            for fnd in d["findings"]:
-                k = fnd.get("key")
-                if k and k in groups:                      # same payload seen on another bit/channel combination
-                    groups[k]["variants"] = groups[k].get("variants", 1) + 1
-                    continue
-                item = {"analyzer": r.id, "title": r.title, "order": r.order, **fnd}
-                if k:
-                    groups[k] = item
-                highlights.append(item)
-            for f in d["files"]:
-                if f["sha256"] in seen_hash or f["type"] == "empty":
-                    continue
-                seen_hash.add(f["sha256"])
-                recovered.append(f)
-        highlights.sort(key=lambda h: (CONF_RANK.get(h["confidence"], 3), -h.get("score", 50), h["order"]))
-        done = sum(1 for r in job.results if r.final)
-        kind = job.ctx.kind
-        return {
-            "job_id": job.id, "status": job.status, "created": job.created, "finished": job.finished,
-            "input": {"name": job.ctx.original_name, "type": kind, "size": job.ctx.size, "sha256": job.input_sha,
-                      "mime": MIME.get(kind, "application/octet-stream"), "url": f"/api/jobs/{job.id}/input"},
-            "options": {"password_provided": job.password_provided, "deep": job.ctx.deep},
-            "progress": {"done": done, "total": len(job.results)},
-            "counts": {s: sum(1 for r in job.results if r.final and r.status == s)
-                       for s in (FOUND, OK, SKIPPED, MISSING, ERROR, TIMEOUT)},
-            "highlights": highlights,
-            "gallery": {"recovered_images": [f for f in recovered if f["is_image"]],
-                        "analysis_images": analysis_images},
-            "recovered_files": recovered,
-            "results": results,
-        }
+            rows.append(r.to_dict() | {"final": True} if r.final else
+                        {"id": r.id, "title": r.title, "category": r.category, "order": r.order,
+                         "needs_password": r.needs_password, "final": False,
+                         "status": RUNNING if r.status == RUNNING else PENDING})
+        meta = {"job_id": job.id, "status": job.status, "created": job.created, "finished": job.finished,
+                "name": job.ctx.original_name, "kind": job.ctx.kind, "size": job.ctx.size, "sha256": job.input_sha,
+                "password_provided": job.password_provided, "deep": job.ctx.deep, "job_dir": str(job.dir)}
+        return build_snapshot(meta, rows, lambda rel: self.url(job, rel), input_url=f"/api/jobs/{job.id}/input")
 
     def build_zip(self, job: Job) -> Path:
         snap = self.snapshot(job)

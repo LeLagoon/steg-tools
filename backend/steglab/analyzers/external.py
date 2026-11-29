@@ -29,10 +29,14 @@ class External(Analyzer):
             raise RuntimeError(f"{self.binary} not found")
         return p
 
-    def exec(self, ctx: Ctx, res: Result, args: list, *, stdin: bytes | None = None,
+    async def exec(self, ctx: Ctx, res: Result, args: list, *, stdin: bytes | None = None,
              timeout: int | None = None, show: bool = True) -> CmdResult:
         out_dir = ctx.out_dir(self.id)
-        r = run_cmd(args, cwd=out_dir, timeout=timeout, stdin=stdin)
+        if config.BROWSER:
+            from .. import browser
+            r = await browser.run_tool(self.binary, args, out_dir, stdin)
+        else:
+            r = run_cmd(args, cwd=out_dir, timeout=timeout, stdin=stdin)
         if show:
             secrets = [ctx.password] if ctx.password else []
             disp = " ".join(shlex.quote(os.path.basename(str(args[0])) if i == 0 else str(a)) for i, a in enumerate(args))
@@ -59,8 +63,8 @@ class External(Analyzer):
 class Exiftool(External):
     id, title, category, binary = "exiftool", "ExifTool (all metadata)", "Overview", "exiftool"
 
-    def run(self, ctx: Ctx, res: Result) -> None:
-        r = self.exec(ctx, res, [self.tool(), "-a", "-u", "-g1", str(ctx.input_path)])
+    async def run(self, ctx: Ctx, res: Result) -> None:
+        r = await self.exec(ctx, res, [self.tool(), "-a", "-u", "-g1", str(ctx.input_path)])
         for line in r.text.splitlines():
             if "Warning" in line or "Trailer" in line:
                 res.finding("medium", line.strip())
@@ -75,8 +79,8 @@ class Pngcheck(External):
     id, title, category, binary = "pngcheck", "pngcheck (chunk and CRC validation)", "Structure", "pngcheck"
     accepts = {"png"}
 
-    def run(self, ctx: Ctx, res: Result) -> None:
-        r = self.exec(ctx, res, [self.tool(), "-vtp7", str(ctx.input_path)])
+    async def run(self, ctx: Ctx, res: Result) -> None:
+        r = await self.exec(ctx, res, [self.tool(), "-vtp7", str(ctx.input_path)])
         for line in r.text.splitlines():
             if "ERROR" in line or "additional data" in line or "CRC error" in line:
                 res.finding("high", line.strip()[:200])
@@ -88,9 +92,9 @@ class Pngcheck(External):
 class Binwalk(External):
     id, title, category, binary = "binwalk", "binwalk (signature scan + extraction)", "Structure", "binwalk"
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         out = ctx.out_dir(self.id) / "extracted"
-        r = self.exec(ctx, res, [self.tool(), "-e", "-C", str(out), str(ctx.input_path)], timeout=config.TOOL_TIMEOUT)
+        r = await self.exec(ctx, res, [self.tool(), "-e", "-C", str(out), str(ctx.input_path)], timeout=config.TOOL_TIMEOUT)
         sigs = [l for l in r.text.splitlines() if re.match(r"^\s*\d+\s+0x[0-9A-Fa-f]+", l)]
         # offset 0 is the file's own type; anything else is embedded data
         extra = [l for l in sigs if not re.match(r"^\s*0\s+0x0\b", l)]
@@ -105,9 +109,9 @@ class Binwalk(External):
 class Foremost(External):
     id, title, category, binary = "foremost", "foremost (file carving)", "Structure", "foremost"
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         out = ctx.out_dir(self.id) / "carved"       # foremost needs a non-existent/empty directory
-        self.exec(ctx, res, [self.tool(), "-o", str(out), "-i", str(ctx.input_path)])
+        await self.exec(ctx, res, [self.tool(), "-o", str(out), "-i", str(ctx.input_path)])
         if out.exists():
             audit = out / "audit.txt"
             if audit.exists():
@@ -131,8 +135,8 @@ class Zsteg(External):
     id, title, category, binary = "zsteg", "zsteg -a (original Ruby scanner)", "LSB", "zsteg"
     accepts = {"png", "bmp"}
 
-    def run(self, ctx: Ctx, res: Result) -> None:
-        r = self.exec(ctx, res, [self.tool(), "-a", "--no-color", str(ctx.input_path)], timeout=config.TOOL_TIMEOUT * 2)
+    async def run(self, ctx: Ctx, res: Result) -> None:
+        r = await self.exec(ctx, res, [self.tool(), "-a", "--no-color", str(ctx.input_path)], timeout=config.TOOL_TIMEOUT * 2)
         for line in r.text.splitlines():
             m = re.match(r"^(\S+)\s+\.\.\s+(.*)$", line.strip())
             if not m or m.group(2).startswith("[") or "nothing" in line:
@@ -179,19 +183,19 @@ class Steghide(External):
     accepts = {"jpeg", "bmp", "wav", "au"}
     needs_password = True
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         exe = self.tool()
         out = ctx.out_dir(self.id)
         for pw in ctx.passwords:
             label = "supplied password" if pw else "empty password"
             res.write(f"--- trying {label}")
-            info = self.exec(ctx, res, [exe, "info", str(ctx.input_path), "-p", pw], stdin=b"y\n")
+            info = await self.exec(ctx, res, [exe, "info", str(ctx.input_path), "-p", pw], stdin=b"y\n")
             m = re.search(r'embedded file "([^"]*)"', info.text)
             if "could not extract" in info.text or not m and "embedded" not in info.text:
                 continue
             name = safe_name(m.group(1), "steghide_payload") if m else "steghide_payload"
             target = out / name
-            ex = self.exec(ctx, res, [exe, "extract", "-sf", str(ctx.input_path), "-xf", str(target), "-p", pw, "-f"])
+            ex = await self.exec(ctx, res, [exe, "extract", "-sf", str(ctx.input_path), "-xf", str(target), "-p", pw, "-f"])
             if ex.returncode == 0 and target.exists():
                 res.finding("high", f"steghide extracted '{name}' using the {label}.")
                 break
@@ -203,9 +207,9 @@ class Stegseek(External):
     id, title, category, binary = "stegseek", "stegseek --seed (detect steghide, passwordless extract)", "JPEG / BMP / WAV / AU", "stegseek"
     accepts = {"jpeg", "bmp", "wav", "au"}
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         out = ctx.out_dir(self.id) / "payload.bin"
-        r = self.exec(ctx, res, [self.tool(), "--seed", "-f", str(ctx.input_path), str(out)], timeout=config.TOOL_TIMEOUT * 2)
+        r = await self.exec(ctx, res, [self.tool(), "--seed", "-f", str(ctx.input_path), str(out)], timeout=config.TOOL_TIMEOUT * 2)
         if re.search(r"(?i)found|embedded|extracting", r.text) and r.returncode == 0:
             res.finding("high", "stegseek detected a steghide embedding (needs the passphrase to extract; see output).")
             res.summary = "steghide data detected"
@@ -218,14 +222,14 @@ class Outguess(External):
     accepts = {"jpeg"}
     needs_password = True
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         out_dir = ctx.out_dir(self.id)
         src = out_dir / "input.jpg"                 # outguess picks its handler from the file extension
         shutil.copyfile(ctx.input_path, src)
         for i, pw in enumerate([ctx.password, None] if ctx.password else [None]):
             target = out_dir / f"outguess_{i}.bin"
             args = [self.tool()] + (["-k", pw] if pw else []) + ["-r", str(src), str(target)]
-            self.exec(ctx, res, args)
+            await self.exec(ctx, res, args)
             if target.exists() and target.stat().st_size:
                 data = target.read_bytes()[:4096]
                 if identify(data) or (len(data) >= 8 and printable_ratio(data) > 0.95):
@@ -243,8 +247,8 @@ class Jsteg(External):
     id, title, category, binary = "jsteg", "jsteg reveal (lukechampine/jsteg)", "JPEG / BMP / WAV / AU", "jsteg"
     accepts = {"jpeg"}
 
-    def run(self, ctx: Ctx, res: Result) -> None:
-        r = self.exec(ctx, res, [self.tool(), "reveal", str(ctx.input_path)], show=False)
+    async def run(self, ctx: Ctx, res: Result) -> None:
+        r = await self.exec(ctx, res, [self.tool(), "reveal", str(ctx.input_path)], show=False)
         if r.returncode == 0 and r.stdout:
             res.save_bytes(ctx, "jsteg_payload.bin", r.stdout, "jsteg reveal")
             res.finding("high", f"jsteg revealed {len(r.stdout)} bytes.")
@@ -266,12 +270,14 @@ class OpenStego(External):
             return True, ""
         if config.OPENSTEGO_JAR and Path(config.OPENSTEGO_JAR).is_file() and tool_path("java"):
             return True, ""
+        if config.BROWSER:
+            return False, "OpenStego is not in the browser build yet - run the local server (see the README) to use it"
         return False, "OpenStego not found (put `openstego` on PATH or set STEGLAB_OPENSTEGO_JAR to openstego.jar; needs Java)"
 
     def base(self) -> list:
         return [tool_path("openstego")] if tool_path("openstego") else [tool_path("java"), "-jar", config.OPENSTEGO_JAR]
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         out = ctx.out_dir(self.id) / "extracted"
         out.mkdir(exist_ok=True)
         attempts = [(ctx.password, "AES128"), (ctx.password, "AES256")] if ctx.password else []
@@ -282,7 +288,7 @@ class OpenStego(External):
                 args += ["-p", pw]
             if algo:
                 args += ["--cryptalgo", algo]
-            r = self.exec(ctx, res, args, timeout=60)
+            r = await self.exec(ctx, res, args, timeout=60)
             if "Extracted file" in r.text or any(out.iterdir()):
                 res.finding("high", "OpenStego extracted a file" + (f" ({algo})" if algo else "") + ".")
                 break
@@ -295,7 +301,7 @@ class Stegx(External):
     accepts = {"png"}
     needs_password = True
 
-    def run(self, ctx: Ctx, res: Result) -> None:
+    async def run(self, ctx: Ctx, res: Result) -> None:
         if not ctx.password:
             res.summary = "needs a password"
             res.write("StegX hides data at password-derived positions with authenticated encryption; "
@@ -304,7 +310,7 @@ class Stegx(External):
             return
         out = ctx.out_dir(self.id) / "decoded"
         out.mkdir(exist_ok=True)
-        r = self.exec(ctx, res, [self.tool(), "decode", "-i", str(ctx.input_path), "-d", str(out), "--password-stdin"],
+        r = await self.exec(ctx, res, [self.tool(), "decode", "-i", str(ctx.input_path), "-d", str(out), "--password-stdin"],
                       stdin=(ctx.password + "\n").encode("utf-8"))
         self.finish(ctx, res, out, "decoded by StegX")
 
@@ -314,7 +320,7 @@ class GraphicsMagick(External):
     id, title, category, binary = "gm_identify", "GraphicsMagick identify -verbose", "Overview", "gm"
     accepts = {"image"}
 
-    def run(self, ctx: Ctx, res: Result) -> None:
-        self.exec(ctx, res, [self.tool(), "identify", "-verbose", str(ctx.input_path)])
+    async def run(self, ctx: Ctx, res: Result) -> None:
+        await self.exec(ctx, res, [self.tool(), "identify", "-verbose", str(ctx.input_path)])
         res.summary = "image properties"
         res.status = OK

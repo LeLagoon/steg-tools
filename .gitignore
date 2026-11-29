@@ -1,6 +1,6 @@
 # third-party clones and locally built tools (large, not ours)
 sources/
-tools/
+/tools/
 # backend runtime / generated
 backend/.venv/
 backend/data/
@@ -9,3 +9,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+wasm-spike/
+web/node_modules/
+web/dist/
+web/.build/
+web/.pycache/

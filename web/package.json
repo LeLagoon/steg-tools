@@ -1,0 +1,15 @@
+{
+  "name": "steglab-web",
+  "private": true,
+  "type": "module",
+  "description": "Serverless build of steglab: every analyzer runs in the browser (Pyodide, ruby.wasm, zeroperl).",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.3.0",
+    "@ruby/3.3-wasm-wasi": "2.7.1",
+    "@ruby/wasm-wasi": "2.7.1",
+    "@uswriting/exiftool": "1.0.9",
+    "pyodide": "0.27.7"
+  },
+  "devDependencies": { "esbuild": "0.25.5" }
+}

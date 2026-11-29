@@ -10,8 +10,13 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+import sys
+
+BROWSER = sys.platform == "emscripten"                  # running inside Pyodide (the serverless web build)
+BROWSER_TOOLS: set[str] = set()                         # tools the page's JS side provides (filled at startup)
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("STEGLAB_DATA_DIR", BASE_DIR / "data")).resolve()
+DATA_DIR = Path(os.environ.get("STEGLAB_DATA_DIR", "/tmp/steglab" if BROWSER else BASE_DIR / "data")).resolve()
 MAX_UPLOAD_MB = _int("STEGLAB_MAX_UPLOAD_MB", 50)
 JOB_TTL_MIN = _int("STEGLAB_JOB_TTL_MIN", 120)
 TOOL_TIMEOUT = _int("STEGLAB_TOOL_TIMEOUT", 90)          # seconds per external command
@@ -26,6 +31,8 @@ MAX_ARCHIVE_DEPTH = 2
 
 # Optional explicit paths to external tools, e.g. STEGLAB_BIN_STEGHIDE=/opt/bin/steghide
 def tool_path(name: str) -> str | None:
+    if BROWSER:
+        return f"wasm:{name}" if name in BROWSER_TOOLS else None
     import shutil
     override = os.environ.get(f"STEGLAB_BIN_{name.upper().replace('-', '_')}")
     if override and os.path.isfile(override) and os.access(override, os.X_OK):
