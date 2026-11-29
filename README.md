@@ -24,6 +24,18 @@ saved. The **Clear** button under History deletes it all (clearing the site's da
 
 It is built from this repo by `.github/workflows/pages.yml` (`cd web && npm ci && npm run build` produces `web/dist`).
 
+### How the browser build works
+| Part | Where | What it does |
+| --- | --- | --- |
+| Python analyzers | `backend/steglab/` | The same code as the local server, run by [Pyodide](https://pyodide.org) in Web Workers (`web/src/worker.js`). `backend/steglab/browser.py` is the glue. |
+| Command-line tools | `web/wasm/` | pngcheck, foremost, outguess, steghide, stegseek, GraphicsMagick (Emscripten), jsteg (Go to WASI) and an Argon2 helper. Committed binaries; rebuild with `./scripts/build_wasm.sh` (downloads Emscripten, about 1 GB, into the git-ignored `tools/`). |
+| Other runtimes | `web/build.mjs` | zsteg on ruby.wasm, ExifTool on zeroperl, binwalk 2.3.4 and StegX 2.0.1 as Python inside Pyodide, OpenStego as a Python port (`backend/steglab/openstego_py.py`). |
+| Orchestration | `web/src/engine.js` | Worker pool, progressive results, 240 s watchdog per analyzer, IndexedDB storage (`store.js`). |
+
+Local preview: `cd web && npm ci && npm run build && python3 -m http.server -d dist 8765`, then open
+http://localhost:8765/. steghide and stegseek are GPL-licensed; their exact sources are pinned in `scripts/build_wasm.sh`
+(stegseek also has the one-line-class patch `scripts/wasm/stegseek-wasm.patch`).
+
 ## Option 2: run it locally with every tool (macOS or Debian/Ubuntu)
 
 ```bash
@@ -96,6 +108,7 @@ Run all commands from the `steg-tools` folder unless a `cd` is shown.
 | `./setup.sh --no-tools` | Python environment only; skips all external tools (many analyzers then show `not_installed`). |
 | `./setup.sh --dev` | Also installs the test dependencies (pytest etc.). |
 | `./scripts/build_tools.sh` | Builds/downloads only the tools with no package: jsteg, OpenStego, libmcrypt, steghide, stegseek, outguess (into `tools/`). Already-built ones are skipped. |
+| `./scripts/build_wasm.sh` | Rebuilds the WebAssembly tools of the browser build into `web/wasm/` (only needed to change a tool). |
 | `./scripts/build_tools.sh --force` | Rebuilds all of them from scratch. |
 | `./start_steglab.command` | Starts the server (if not already running) and opens `http://127.0.0.1:8000/`. |
 | `cd backend && ./.venv/bin/python run.py` | Starts the server only, in the foreground, with its log in the terminal. `PORT=9000` changes the port - but the bookmarked `steglab.html` expects 8000. |

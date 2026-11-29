@@ -7,6 +7,9 @@ AperiSolve-style steganography analysis API. Upload any file (image/WAV/anything
     python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
     ./.venv/bin/python run.py          # http://127.0.0.1:8000  (minimal UI at /)
 
+The same analyzers also run serverless in the browser (see the top-level README, "How the browser build works"):
+`steglab/browser.py` replaces the subprocess calls by WebAssembly/Python tools, so nothing here is browser-specific.
+
 ## API
 - `POST /api/analyze` multipart: `file`, optional `password`, optional `deep=1` -> `202 {job_id}`
 - `GET /api/jobs/<id>` progressive snapshot: `results` (ordered, each pending/running/found/ok/skipped/not_installed/error/timeout),
