@@ -48,7 +48,17 @@ async function boot(base, fetchFn) {
   return { vm, work };
 }
 
-export async function runZsteg(base, fetchFn, { args, files }) {
+export async function runZsteg(base, fetchFn, req) {
+  try {
+    return await runOnce(base, fetchFn, req);
+  } catch (e) {
+    if (!/handle index/.test(String(e && e.message || e))) throw e;
+    ready = null;                                  // the Ruby VM lost an object handle: start a fresh one and retry once
+    return await runOnce(base, fetchFn, req);
+  }
+}
+
+async function runOnce(base, fetchFn, { args, files }) {
   ready ??= boot(base, fetchFn);
   const { vm, work } = await ready;
   const [src] = Object.values(files);
