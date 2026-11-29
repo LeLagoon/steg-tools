@@ -267,7 +267,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if
  if(i>=0&&!a.dataset.label)openViewer(viewList,i);else openViewer([{name:a.dataset.label||url.split('/').pop(),url,type:'image',is_image:true}],0)});
 /* ---- reverse image search: just opens the site in a new tab (they no longer accept uploads from other sites) ---- */
 const REV={google:'https://lens.google.com/',yandex:'https://yandex.com/images/'};
-function reverseSearch(which){if(!window.open(REV[which],'_blank','noopener'))msg('The new tab was blocked - allow popups for this site.')}
+function reverseSearch(which){const a=document.createElement('a');a.href=REV[which];a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
 async function startBrowser(){
  mode='browser';
  if(location.protocol==='file:'){msg('This page cannot run the tools from a file. Open the hosted version (https://lelagoon.github.io/steg-tools/) or start the local server.');$('go').disabled=true;return}
