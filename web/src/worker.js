@@ -2,7 +2,8 @@
 import { runZsteg } from "./tools/zsteg.js";
 import { runExiftool } from "./tools/exiftool.js";
 
-const BASE = new URL("./", import.meta.url).href;          // everything is served next to this file
+const BASE = new URL("./", import.meta.url).href;
+const V = new URL(import.meta.url).search;           // ?v=<build id>: keeps code and data from different deploys apart          // everything is served next to this file
 const TOOLS = { zsteg: runZsteg, exiftool: runExiftool };
 const fetchFn = (url, init) => fetch(url, init);
 let py = null, bridge = null;
@@ -22,7 +23,7 @@ async function init() {
   const { loadPyodide } = await import(/* esbuild-ignore */ BASE + "pyodide/pyodide.mjs");
   py = await loadPyodide({ indexURL: BASE + "pyodide/" });
   await py.loadPackage(["numpy", "pillow", "scipy", "cryptography", "lzma"]);
-  const zip = await (await fetch(BASE + "steglab.zip")).arrayBuffer();
+  const zip = await (await fetch(BASE + "steglab.zip" + V)).arrayBuffer();
   py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide" });
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
   bridge = py.pyimport("steglab.browser");

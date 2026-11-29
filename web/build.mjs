@@ -23,7 +23,10 @@ await build({ entryPoints: { worker: "src/worker.js", engine: "src/engine.js" },
   platform: "browser", external: ["node:*"], target: "es2022", minify: true, logLevel: "warning", legalComments: "none" });
 
 // 2. UI (same file the local server serves) + icon
-fs.copyFileSync(path.join(root, "backend/steglab/static/index.html"), path.join(dist, "index.html"));
+// every deploy gets its own id; it is appended to the engine/worker/steglab.zip URLs so a cached file from an
+// older deploy is never mixed with the new page (GitHub Pages lets each file be cached for 10 minutes)
+const buildId = process.env.GITHUB_SHA?.slice(0, 10) || Date.now().toString(36);
+fs.writeFileSync(path.join(dist, "index.html"), fs.readFileSync(path.join(root, "backend/steglab/static/index.html"), "utf8").replaceAll("__BUILD__", buildId));
 fs.copyFileSync(path.join(root, "backend/steglab/static/favicon.svg"), path.join(dist, "favicon.svg"));
 fs.writeFileSync(path.join(dist, ".nojekyll"), "");
 

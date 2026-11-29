@@ -279,7 +279,7 @@ async function startBrowser(){
  mode='browser';
  if(location.protocol==='file:'){msg('This page cannot run the tools from a file. Open the hosted version (https://lelagoon.github.io/steg-tools/) or start the local server.');$('go').disabled=true;return}
  $('go').disabled=true;$('go').textContent='Loading tools…';
- try{const {Engine}=await import(new URL('./engine.js',location.href).href);engine=new Engine(new URL('./worker.js',location.href).href);$('histNote').style.display='';histUsage();engine.savedIds().then(k=>{const n=hist.length;hist=hist.filter(h=>k.has(h.id));if(hist.length!==n){histSave();histDraw()}});await engine.warm();
+ try{const {Engine}=await import(new URL('./engine.js?v=__BUILD__',location.href).href);engine=new Engine(new URL('./worker.js?v=__BUILD__',location.href).href);$('histNote').style.display='';histUsage();engine.savedIds().then(k=>{const n=hist.length;hist=hist.filter(h=>k.has(h.id));if(hist.length!==n){histSave();histDraw()}});await engine.warm();
   $('go').disabled=false;$('go').textContent='Analyze';$('dropS').textContent='image · wav · anything - analysed in your browser, never uploaded'}
  catch(e){msg('Could not start the in-browser engine: '+(e&&e.message||e));$('go').textContent='Analyze'}}
 async function ping(){const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
