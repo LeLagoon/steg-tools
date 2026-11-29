@@ -112,8 +112,8 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
  <div class="thumb preview" id="preview"><span class="ph">✦</span></div>
  <div class="ell" id="fname"><b class="muted">No file yet</b></div>
  <div class="row" id="revRow" style="display:none;flex-wrap:wrap;gap:8px">
-  <button class="btn sm ghost" id="lensBtn" type="button" title="Uploads this image to Google"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Google Lens</button>
-  <button class="btn sm ghost" id="yandexBtn" type="button" title="Uploads this image to Yandex"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Yandex</button>
+  <button class="btn sm ghost" id="lensBtn" type="button" title="Opens Google Lens with this image copied to your clipboard (paste it there)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Google Lens</button>
+  <button class="btn sm ghost" id="yandexBtn" type="button" title="Opens Yandex Images with this image copied to your clipboard (paste it there)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Yandex</button>
   <span class="muted" style="font-size:12px;flex-basis:100%">Reverse image search uploads the image to that service.</span>
  </div>
  <form id="f" style="display:flex;flex-direction:column;gap:14px">
@@ -266,11 +266,16 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if
  const url=a.dataset.view,i=viewList.findIndex(f=>f.url===url);
  if(i>=0&&!a.dataset.label)openViewer(viewList,i);else openViewer([{name:a.dataset.label||url.split('/').pop(),url,type:'image',is_image:true}],0)});
 /* ---- reverse image search (Google Lens / Yandex): new tab in this window, image posted straight from the browser ---- */
-const REV={google:{tab:'steglab_lens',action:'https://lens.google.com/v3/upload',field:'encoded_image'},
-           yandex:{tab:'steglab_yandex',action:'https://yandex.com/images/search?rpt=imageview',field:'upfile'}};
+const REV={google:{tab:'steglab_lens',page:'https://lens.google.com/',name:'Google Lens'},
+           yandex:{tab:'steglab_yandex',page:'https://yandex.com/images/',name:'Yandex Images'}};
+async function toPng(blob){if(blob.type==='image/png')return blob;const bmp=await createImageBitmap(blob),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;cv.getContext('2d').drawImage(bmp,0,0);return new Promise(r=>cv.toBlob(r,'image/png'))}
 async function reverseSearch(which,id,name){const c=REV[which];
- const win=window.open('about:blank',c.tab);   // no window features => a new tab in the same window
+ const win=window.open(c.page||'about:blank',c.tab);   // no window features => a new tab in the same window
  if(!win){msg('The new tab was blocked - allow popups for this site.');return}
+ if(c.page){   // Google and Yandex reject image posts from other sites (403), so hand the image over through the clipboard instead
+  try{const png=await toPng(await (await fetch(u(inUrl))).blob());await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);msg('Image copied - on the '+c.name+' tab press Ctrl+V (Cmd+V on a Mac) to search with it.')}
+  catch(e){msg('Could not copy the image automatically - save it from the preview and drop it onto the '+c.name+' tab.')}
+  return}
  const blob=await (await fetch(u(inUrl))).blob(),file=new File([blob],name||'image',{type:blob.type||'image/png'});
  const f=document.createElement('form');f.method='POST';f.enctype='multipart/form-data';f.target=c.tab;f.action=c.action;f.style.display='none';
  const inp=document.createElement('input');inp.type='file';inp.name=c.field;const dt=new DataTransfer();dt.items.add(file);inp.files=dt.files;f.appendChild(inp);
