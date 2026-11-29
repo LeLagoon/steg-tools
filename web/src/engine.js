@@ -1,4 +1,6 @@
 // Main-thread orchestrator: a small pool of analysis workers, progressive snapshots, watchdog timeouts.
+import { LIMITS, clearAll, loadJob, removeJob, saveJob, savedIds, usage } from "./store.js";
+
 const ANALYZER_TIMEOUT_MS = 240_000;
 const MAGIC = [
   [[0x89, 0x50, 0x4e, 0x47], "image/png"], [[0xff, 0xd8, 0xff], "image/jpeg"], [[0x47, 0x49, 0x46, 0x38], "image/gif"],
@@ -81,6 +83,8 @@ export class Engine {
     job.status = "done"; job.finished = Date.now() / 1000;
     job.password = "";
     await this.refresh(job, this.slots[0]);
+    job.savePromise = saveJob(job).then((ok) => (job.saved = ok));   // survives a reload (IndexedDB, this browser only)
+    await job.savePromise;
     for (const s of this.slots) s.call("forget", { job: job.id }).catch(() => {});
   }
 
@@ -138,6 +142,7 @@ export class Engine {
       options: {}, progress: { done: 0, total: 1 }, counts: {}, highlights: [], gallery: { recovered_images: [], analysis_images: [] }, recovered_files: [], results: [] };
     const snap = JSON.parse(JSON.stringify(job.snap, (k, v) => (typeof v === "string" && v.startsWith("@f/") ? this.url(job, v.slice(3)) : v)));
     if (job.error) snap.status = "done";
+    if (job.status === "done") snap.kept = job.restored ? true : job.saved !== false;
     return snap;
   }
 
@@ -151,6 +156,27 @@ export class Engine {
   }
 
   has(id) { return this.jobs.has(id); }
+  whenSaved(id) { return Promise.resolve(this.jobs.get(id)?.savePromise); }
+
+  // ---- results kept across reloads
+  async restore(id) {
+    if (this.jobs.has(id)) return true;
+    const rec = await loadJob(id);
+    if (!rec || !rec.snap) return false;
+    const files = new Map(Object.entries(rec.files || {}));
+    this.jobs.set(id, { id, created: rec.created, name: rec.name, status: "done", snap: rec.snap, files, urls: new Map(), restored: true });
+    return true;
+  }
+  savedIds() { return savedIds(); }
+  usage() { return usage().then((u) => ({ ...u, limits: LIMITS })); }
+  // remove one saved result; keepMemory=true when it is the one currently on screen
+  async forget(id, keepMemory = false) {
+    const j = this.jobs.get(id);
+    if (j && !keepMemory) { j.urls?.forEach((u) => URL.revokeObjectURL(u)); this.jobs.delete(id); }
+    if (j) j.saved = false;
+    await removeJob(id);
+  }
+  async clearSaved() { for (const j of this.jobs.values()) j.urls?.forEach((u) => URL.revokeObjectURL(u)); this.jobs.clear(); await clearAll(); }
 
   // "download all": a store-only ZIP of the recovered files, built in the page
   zip(id) {

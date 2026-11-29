@@ -7,13 +7,17 @@ Everything runs locally on your machine.
 ## Option 1: use it in the browser (no setup)
 
 **https://lelagoon.github.io/steg-tools/** runs the analyzers inside your browser tab (WebAssembly): nothing is
-installed and your file never leaves your computer. The first visit downloads roughly 40 MB of tools, which your
+installed and your file never leaves your computer. The first visit downloads tens of MB of tools, which your
 browser then caches.
 
 Available in the browser build today: all ~20 built-in Python checks (LSB scanners, PNG/WAV structure, audio and
 spectrograms, DCT/JPEG, text, archives), **ExifTool** and **zsteg**. The remaining external tools (steghide, stegseek,
 outguess, jsteg, OpenStego, StegX, pngcheck, foremost, binwalk, GraphicsMagick) are being added; until then they show
 "not in the browser build yet". Use Option 2 for those.
+
+Finished analyses are kept in your browser (IndexedDB: the file, its results and every recovered file) so they are
+still there after a reload; the last 15 are kept, up to ~600 MB. Nothing is sent anywhere, and the password is never
+saved. The **Clear** button under History deletes it all (clearing the site's data in your browser does too).
 
 It is built from this repo by `.github/workflows/pages.yml` (`cd web && npm ci && npm run build` produces `web/dist`).
 

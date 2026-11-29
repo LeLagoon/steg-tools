@@ -44,7 +44,7 @@ main{padding:26px 26px 36px;display:flex;flex-direction:column;gap:20px;align-co
 .preview{aspect-ratio:4/3;display:grid;place-items:center;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/16px 16px}
 .preview img{width:100%;height:auto;max-height:340px;object-fit:contain;display:block}.preview:has(img){aspect-ratio:auto;display:block}
 .hist{display:flex;flex-direction:column;gap:8px;min-height:0}.hist h4{margin:0;font:600 12px var(--rebond,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center}.hist h4 button{margin-left:auto}
-.hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}.hist li button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;corner-shape:squircle;cursor:pointer;border:1px solid transparent}.hist li button:hover,.hist li button:focus-visible{background:var(--surface);border-color:var(--line)}.hist li.on button{background:var(--surface);border-color:var(--muted)}.hist .ht{width:38px;height:38px;flex:none;border-radius:9px;corner-shape:squircle;background:var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--muted)}.hist .ht img{width:100%;height:100%;object-fit:cover}.hist .hm{min-width:0;flex:1;font-size:12px;line-height:1.35}.hist .hm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.hist .hm span{color:var(--muted)}
+.hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}.hist li button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;corner-shape:squircle;cursor:pointer;border:1px solid transparent}.hist li button:hover,.hist li button:focus-visible{background:var(--surface);border-color:var(--line)}.hist li.on button{background:var(--surface);border-color:var(--muted)}.hist .ht{width:38px;height:38px;flex:none;border-radius:9px;corner-shape:squircle;background:var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--muted)}.hist .ht img{width:100%;height:100%;object-fit:cover}.hist .hm{min-width:0;flex:1;font-size:12px;line-height:1.35}.hist .hm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.hist .hm span{color:var(--muted)}.hist li{position:relative}.hist li button[data-h]{padding-right:34px}.hist .hx{all:unset;box-sizing:border-box;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:8px;corner-shape:squircle;display:grid;place-items:center;font-size:16px;line-height:1;color:var(--muted);cursor:pointer;opacity:.0;transition:opacity .15s,background .15s}.hist li:hover .hx,.hist .hx:focus-visible{opacity:1}.hist .hx:hover{background:var(--line);color:var(--text)}@media (hover:none){.hist .hx{opacity:1}}
 .preview.txt{display:block;aspect-ratio:auto;max-height:240px;overflow:auto;cursor:pointer;background:var(--surface);border:1px solid var(--line)}.preview.txt pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--text)}.preview.txt:hover{border-color:var(--muted)}.preview .ph{font:300 40px var(--rebond);color:var(--muted)}
 .bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#111,#888);transition:width .6s var(--ease)}
 [data-theme=dark] .bar i{background:linear-gradient(90deg,#555,#eee)}
@@ -124,7 +124,7 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
   <div id="msg"></div>
  </form>
  <div id="prog" style="display:none"><div class="row muted" style="font-size:12px;margin-bottom:6px"><span class="grow">Progress</span><span id="pt"></span></div><div class="bar"><i id="pb"></i></div></div>
- <div class="hist" id="histBox" style="display:none"><h4>History<button class="btn sm ghost" id="histClr" type="button">Clear</button></h4><ul id="histL"></ul></div>
+ <div class="hist" id="histBox" style="display:none"><h4>History<button class="btn sm ghost" id="histClr" type="button">Clear</button></h4><div class="muted" id="histNote" style="display:none;font-size:12px;line-height:1.45;margin-top:-2px"></div><ul id="histL"></ul></div>
 </div></aside>
 <main>
  <div id="hl"></div>
@@ -177,15 +177,25 @@ async function poll(id){
  render(id,s);if(s.status!=='done')timer=setTimeout(()=>poll(id),mode==='browser'?400:700);else done()}
 /* ---- history (this browser only; server keeps results ~2h) ---- */
 let histSig='',hist=[];try{hist=JSON.parse(store.get('steglab-history')||'[]')}catch{}
+function makeThumb(url){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=72;const k=Math.max(72/im.naturalWidth,72/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;c.getContext('2d').drawImage(im,(72-w)/2,(72-h)/2,w,h);res(c.toDataURL('image/jpeg',.7))}catch{res('')}};im.onerror=()=>res('');im.src=url})}
 function histSave(){store.set('steglab-history',JSON.stringify(hist.slice(0,30)))}
-function histNote(id,s){const i={id,url:s.input.url,name:s.input.name,type:s.input.type,size:s.input.size,t:s.created*1000,found:s.counts?s.counts.found:0,done:s.status==='done'};
- const k=hist.findIndex(h=>h.id===id);if(k>=0)hist[k]={...hist[k],...i};else hist.unshift(i);const sg=JSON.stringify(hist.map(h=>[h.id,h.found,h.done]))+cur;if(sg===histSig)return;histSig=sg;histSave();histDraw()}
+function histNote(id,s){const i={id,url:/^blob:/.test(s.input.url)?'':s.input.url,name:s.input.name,type:s.input.type,size:s.input.size,t:s.created*1000,found:s.counts?s.counts.found:0,done:s.status==='done',kept:s.kept};
+ const k=hist.findIndex(h=>h.id===id);if(k>=0)hist[k]={...hist[k],...i};else hist.unshift(i);if(s.status==='done'&&isImg(s.input.type)&&hist[hist.findIndex(h=>h.id===id)]&&!hist[hist.findIndex(h=>h.id===id)].thumb)makeThumb(u(s.input.url)).then(t=>{const h=hist.find(x=>x.id===id);if(t&&h){h.thumb=t;histSave();histDraw()}});
+ const sg=JSON.stringify(hist.map(h=>[h.id,h.found,h.done,h.kept]))+cur;if(sg===histSig)return;histSig=sg;histSave();histDraw();if(i.done)afterSave(id)}
+const MB=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(n<1.05e7?1:0)+' MB';
+async function afterSave(id){if(mode!=='browser'||!engine){return}
+ await engine.whenSaved(id);let kept;try{kept=engine.snapshot(id).kept}catch{}
+ const h=hist.find(x=>x.id===id);if(h&&h.kept!==kept){h.kept=kept;histSave();histDraw()}histUsage()}
+async function histUsage(){if(mode!=='browser'||!engine)return;const x=await engine.usage();
+ $('histNote').innerHTML='Saved in this browser only (nothing is uploaded). '+x.jobs+' of '+x.limits.jobs+' results · '+MB(x.bytes)+' of '+MB(x.limits.bytes)+'. The oldest is dropped when full; one result over '+MB(x.limits.oneJob)+' is not kept. Use × to remove one, or Clear for all.'}
 function histDraw(){$('histBox').style.display=hist.length?'flex':'none';
- $('histL').innerHTML=hist.map(h=>`<li class="${h.id===cur?'on':''}"><button type="button" data-h="${h.id}"><span class="ht">${isImg(h.type)?`<img src="${u(h.url||'/api/jobs/'+h.id+'/input')}" alt="" loading="lazy" onerror="this.remove()">`:esc((h.type||'file').slice(0,4))}</span><span class="hm"><b>${esc(h.name)}</b><span>${new Date(h.t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${h.done?(h.found+' found'):'running'}</span></span></button></li>`).join('')}
-$('histL').onclick=async e=>{const b=e.target.closest('[data-h]');if(!b)return;const id=b.dataset.h;clearTimeout(timer);
- try{let s;if(mode==='browser'){if(!engine||!engine.has(id))throw 0;s=engine.snapshot(id)}else{const r=await fetch(u('/api/jobs/'+id));if(!r.ok)throw 0;s=await r.json()}showAll=false;resetResults();cur=id;render(id,s);if(s.status!=='done'){poll(id)}histDraw()}
- catch{hist=hist.filter(h=>h.id!==id);histSave();histDraw();msg(mode==='browser'?'Results are not kept after the page is closed.':'That result has expired from the server.')}};
-$('histClr').onclick=()=>{hist=[];histSave();histDraw()};
+ $('histL').innerHTML=hist.map(h=>`<li class="${h.id===cur?'on':''}"><button type="button" data-h="${h.id}"><span class="ht">${isImg(h.type)?`<img src="${h.thumb||u(h.url||'/api/jobs/'+h.id+'/input')}" alt="" loading="lazy" onerror="this.remove()">`:esc((h.type||'file').slice(0,4))}</span><span class="hm"><b>${esc(h.name)}</b><span>${new Date(h.t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${h.done?(h.found+' found'):'running'}${h.kept===false?' · not saved':''}</span></span></button>${h.done?`<button class="hx" type="button" data-x="${h.id}" title="Remove this result" aria-label="Remove ${esc(h.name)} from history">×</button>`:''}</li>`).join('')}
+$('histL').onclick=async e=>{const x=e.target.closest('[data-x]');
+ if(x){const id=x.dataset.x;hist=hist.filter(h=>h.id!==id);histSave();histDraw();if(mode==='browser'&&engine){await engine.forget(id,id===cur);histUsage()}return}
+ const b=e.target.closest('[data-h]');if(!b)return;const id=b.dataset.h;clearTimeout(timer);
+ try{let s;if(mode==='browser'){if(!engine||!(engine.has(id)||await engine.restore(id)))throw 0;s=engine.snapshot(id)}else{const r=await fetch(u('/api/jobs/'+id));if(!r.ok)throw 0;s=await r.json()}showAll=false;resetResults();cur=id;render(id,s);if(s.status!=='done'){poll(id)}histDraw()}
+ catch{hist=hist.filter(h=>h.id!==id);histSave();histDraw();msg(mode==='browser'?'That result is no longer saved in this browser (it may have been cleared or was too large to keep).':'That result has expired from the server.')}};
+$('histClr').onclick=async()=>{hist=[];histSave();histDraw();if(engine){await engine.clearSaved();histUsage()}};
 function findFlag(t){const re=/(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]{1,11})\{([A-Za-z0-9_\-!@#$%^&*+=.,:;?\/ ']{3,120})\}/g;let m;
  while((m=re.exec(t))){const p=m[1],i=m[2];if(new Set(p.toLowerCase()).size<2||new Set(i).size<Math.max(4,i.length/4))continue;let near=0;for(let k=1;k<i.length;k++)if(Math.abs(i.charCodeAt(k)-i.charCodeAt(k-1))<=2)near++;if(near/(i.length-1)>0.6&&!/^(flag|ctf|htb|thm|picoctf)$/i.test(p))continue;return m[0]}return null}
 /* ---- rendering (keyed, so open panels and animations are not reset) ---- */
@@ -269,7 +279,7 @@ async function startBrowser(){
  mode='browser';
  if(location.protocol==='file:'){msg('This page cannot run the tools from a file. Open the hosted version (https://lelagoon.github.io/steg-tools/) or start the local server.');$('go').disabled=true;return}
  $('go').disabled=true;$('go').textContent='Loading tools…';
- try{const {Engine}=await import(new URL('./engine.js',location.href).href);engine=new Engine(new URL('./worker.js',location.href).href);await engine.warm();
+ try{const {Engine}=await import(new URL('./engine.js',location.href).href);engine=new Engine(new URL('./worker.js',location.href).href);$('histNote').style.display='';histUsage();engine.savedIds().then(k=>{const n=hist.length;hist=hist.filter(h=>k.has(h.id));if(hist.length!==n){histSave();histDraw()}});await engine.warm();
   $('go').disabled=false;$('go').textContent='Analyze';$('dropS').textContent='image · wav · anything - analysed in your browser, never uploaded'}
  catch(e){msg('Could not start the in-browser engine: '+(e&&e.message||e));$('go').textContent='Analyze'}}
 async function ping(){const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
