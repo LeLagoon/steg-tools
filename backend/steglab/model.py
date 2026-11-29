@@ -61,8 +61,14 @@ class Result:
     error: str = ""
     final: bool = False     # set once the runner has published this result
 
-    def finding(self, confidence: str, text: str) -> None:
-        self.findings.append({"confidence": confidence, "text": text})
+    def finding(self, confidence: str, text: str, score: int | None = None, key: str | None = None) -> None:
+        """score: 0-100 ranking within a confidence level. key: findings with the same key collapse into one."""
+        f = {"confidence": confidence, "text": text}
+        if score is not None:
+            f["score"] = score
+        if key:
+            f["key"] = key
+        self.findings.append(f)
 
     def write(self, text: str) -> None:
         self.output = cap_text((self.output + "\n" + text).strip() if self.output else text)

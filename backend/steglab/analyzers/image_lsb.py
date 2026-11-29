@@ -115,7 +115,7 @@ class LsbScan(Analyzer):
         for rank, (hit, tag, idx, bits, order, bo) in enumerate(hits[:20]):
             full = lsb_stream(arr, idx, bits, order, bo, FULL_BYTES).rstrip(b"\x00")
             preview = f" -> {hit.text[:120]!r}" if hit.text else ""
-            res.finding(hit.confidence, f"[{tag}] {hit.label}{preview}")
+            res.finding(hit.confidence, f"[{tag}] {hit.label}{preview}", score=min(100, hit.score), key=("t:" + hit.text[:40]) if hit.kind == "text" else None)
             res.write(f"{tag}: {hit.label}{preview}")
             if hit.kind == "text":                      # keep just the readable run, not the rest of the image's LSBs
                 full = full[:printable_prefix(full)]

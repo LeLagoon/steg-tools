@@ -22,7 +22,7 @@ _MAGICS = [
     (b"iSteg0", "isteg", "iSteg container"),
 ]
 _PRINTABLE = set(range(32, 127)) | {9, 10, 13}
-FLAG_RE = re.compile(rb"[A-Za-z0-9_]{2,12}\{[ -~]{3,}\}")
+from .textscore import FLAG_RE, score_text   # noqa: E402  (strict flag matcher + text scorer)
 
 
 @dataclass
@@ -43,7 +43,7 @@ def printable_prefix(data: bytes) -> int:
     return n
 
 
-def identify(data: bytes, _depth: int = 0) -> Hit | None:
+def identify(data: bytes, _depth: int = 0, bits: int | None = None) -> Hit | None:
     if len(data) < 4:
         return None
     for magic, kind, label in _MAGICS:
@@ -66,13 +66,15 @@ def identify(data: bytes, _depth: int = 0) -> Hit | None:
     run = printable_prefix(data[:4096])
     head = data[:run]
     if run >= 6 and len(set(head)) >= 4:
-        flag = FLAG_RE.search(head)
-        if run >= 16 or flag:
-            return Hit("text", "ASCII text", "high" if (run >= 24 or flag) else "medium",
-                       60 + min(run, 40), head[:400].decode("ascii", "replace"))
-        if run >= 12:
-            return Hit("text", "ASCII text (short)", "low", 40 + run,
-                       head[:400].decode("ascii", "replace"))
+        text = head[:400].decode("ascii", "replace")
+        sc = score_text(text, bits=bits)
+        if sc.readable and (run >= 16 or FLAG_RE.search(head)):
+            return Hit("text", "ASCII text", "high" if sc.value >= 75 else "medium", sc.value, text)
+        terminated = len(data) > run and data[run] == 0          # NUL-terminated short string, e.g. a bare password
+        if sc.readable and run < 16 and terminated and sc.value >= 60 and (bits is None or bits <= 2):
+            return Hit("text", "ASCII text (short, terminated)", "medium", 55 + run, text)
+        if sc.readable and run >= 12 and sc.value >= 55:
+            return Hit("text", "ASCII text (short)", "low", 40 + run, text)
     return None
 
 

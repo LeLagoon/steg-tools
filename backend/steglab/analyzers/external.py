@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 
-from ..detect import FLAG_RE
+from ..textscore import score_text
 import shlex
 from pathlib import Path
 
@@ -137,24 +137,30 @@ class Zsteg(External):
             m = re.match(r"^(\S+)\s+\.\.\s+(.*)$", line.strip())
             if not m or m.group(2).startswith("[") or "nothing" in line:
                 continue
-            desc = m.group(2)
-            conf = None
-            if desc.startswith(("zlib:", "<wbStego", "<OpenStego", "<Camouflage")):
-                conf = "high"
+            tag, desc = m.group(1), m.group(2)
+            bits = re.match(r"b(\d+)", tag)
+            nbits = int(bits.group(1)) if bits else None
+            conf, score, key = None, None, None
+            if desc.startswith("<wbStego"):
+                # zsteg's wbStego detector fires on nearly any image; require a sane extension and size
+                w = re.match(r'<wbStego size=(0x[0-9a-f]+|\d+), ext="([^"]*)"', desc)
+                ext = w.group(2) if w else ""
+                if w and re.fullmatch(r"[A-Za-z0-9]{1,4}", ext) and 0 < int(w.group(1), 0) <= ctx.size * 8:
+                    conf, score, key = "high", 70, "wbstego"
+            elif desc.startswith(("zlib:", "<OpenStego", "<Camouflage")):
+                conf, score, key = "high", 90, desc[:60]
             elif desc.startswith("file:") and re.search(
-                    r"(?i)\b(PNG image|JPEG image|GIF image|Zip archive|gzip compressed|PDF document|7-zip|RAR archive|bzip2|XZ compressed|ELF|SQLite|Ogg data|RIFF|PE32|TIFF image|BMP image|ASCII text|UTF-8)", desc):
-                conf = "high"
+                    r"(?i)\b(PNG image|JPEG image|GIF image|Zip archive|gzip compressed|PDF document|7-zip|RAR archive|bzip2|XZ compressed|ELF|SQLite|Ogg data|RIFF|PE32|TIFF image|BMP image)", desc):
+                conf, score, key = "high", 90, desc[:60]
             elif desc.startswith("text:"):
                 body = desc[5:].strip().strip('"')
-                good = sum(c.isalnum() or c in " _{}-.,:;!?'" for c in body)
-                if FLAG_RE.search(body.encode("latin-1", "replace")):
-                    conf = "high"
-                bits = re.match(r"b(\d+)", m.group(1))
-                words = sum(c.isalpha() or c == " " for c in body)
-                if conf is None and bits and int(bits.group(1)) <= 4 and len(body) >= 16 and good >= 0.85 * len(body) and words >= 0.7 * len(body):
-                    conf = "medium"
+                sc = score_text(body, bits=nbits)
+                short_ok = nbits is not None and nbits <= 2 and len(body) >= 5 and len(set(body)) >= 4   # e.g. a bare password in the low bit
+                if sc.readable and (len(body) >= 12 or short_ok):
+                    conf = "high" if (sc.value >= 80 and len(body) >= 12) else "medium"
+                    score, key = sc.value + (10 if short_ok and len(body) < 12 else 0), "text:" + body[:40]
             if conf:
-                res.finding(conf, f"{m.group(1)}: {desc[:160]}")
+                res.finding(conf, f"{tag}: {desc[:160]}", score=score, key=key)
         res.summary = f"{len(res.findings)} candidate line(s)"
         if res.status != TIMEOUT:
             res.status = FOUND if res.findings else OK

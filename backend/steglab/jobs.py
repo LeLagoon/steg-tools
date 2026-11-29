@@ -173,14 +173,22 @@ class JobManager:
                 im["url"] = self.url(job, im["path"])
                 analysis_images.append({**im, "analyzer": r.id, "analyzer_title": r.title})
             results.append(d)
+            groups: dict = {}
             for fnd in d["findings"]:
-                highlights.append({"analyzer": r.id, "title": r.title, "order": r.order, **fnd})
+                k = fnd.get("key")
+                if k and k in groups:                      # same payload seen on another bit/channel combination
+                    groups[k]["variants"] = groups[k].get("variants", 1) + 1
+                    continue
+                item = {"analyzer": r.id, "title": r.title, "order": r.order, **fnd}
+                if k:
+                    groups[k] = item
+                highlights.append(item)
             for f in d["files"]:
                 if f["sha256"] in seen_hash or f["type"] == "empty":
                     continue
                 seen_hash.add(f["sha256"])
                 recovered.append(f)
-        highlights.sort(key=lambda h: (CONF_RANK.get(h["confidence"], 3), h["order"]))
+        highlights.sort(key=lambda h: (CONF_RANK.get(h["confidence"], 3), -h.get("score", 50), h["order"]))
         done = sum(1 for r in job.results if r.final)
         kind = job.ctx.kind
         return {
