@@ -65,6 +65,20 @@ export class Engine {
   grow() { while (this.slots.length < this.want) this.slots.push(new Slot(this.workerUrl, this.slots.length)); }
   warm() { return this.slots[0].ready; }
 
+  async encoders() { await this.warm(); return (await this.slots[0].call("encoders")).methods; }
+
+  async encode(args) {
+    await this.warm();
+    let timer;
+    const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("__timeout__")), ANALYZER_TIMEOUT_MS); });
+    try { return await Promise.race([this.slots[0].call("encode", args), timeout]); }
+    catch (e) {
+      if (e.message !== "__timeout__") throw e;
+      this.slots[0].kill(); this.slots[0].spawn();
+      throw new Error("Encoding took too long and was abandoned.");
+    } finally { clearTimeout(timer); }
+  }
+
   async analyze(file, password, deep) {
     const data = new Uint8Array(await file.arrayBuffer());
     const job = {

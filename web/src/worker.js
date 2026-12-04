@@ -82,6 +82,10 @@ const handlers = {
   async snapshot({ job, status, created, finished, rows }) {
     return JSON.parse(bridge.snapshot(job, status, created, finished ?? null, JSON.stringify(rows)));
   },
+  async encoders() { return { methods: JSON.parse(bridge.encoders(Object.keys(TOOLS))) }; },
+  async encode({ method, cover, coverName, secret, secretName, password }) {
+    return JSON.parse(await bridge.encode(Object.keys(TOOLS), method, cover, coverName, secret, secretName, password || ""));
+  },
   async forget({ job }) { bridge.forget(job); return {}; },
 };
 

@@ -15,12 +15,23 @@ function put(root, path, data) {
   m.set(parts.at(-1), new File(data));
 }
 
+// files the tool created (inputs and the placeholder are not reported)
+function created(tree, inputs, dir = "", found = {}) {
+  for (const [name, node] of tree) {
+    const path = `${dir}/${name}`;
+    if (node instanceof Directory) created(node.contents, inputs, path, found);
+    else if (!(path in inputs) && name !== ".keep") found[path] = node.data;
+  }
+  return found;
+}
+
 export function wasiTool(name) {
-  return async (base, fetchFn, { args, files, stdin }, v = "") => {
+  return async (base, fetchFn, { args, files, cwd, stdin }, v = "") => {
     if (!cache.has(name)) cache.set(name, fetchFn(`${base}wasm/${name}.wasm${v}`).then((r) => { if (!r.ok) throw new Error(`${name}.wasm: HTTP ${r.status}`); return r.arrayBuffer(); }).then((b) => WebAssembly.compile(b)));
     const mod = await cache.get(name);
     const tree = new Map();
     for (const [p, data] of Object.entries(files)) put(tree, p, data);
+    if (cwd) { put(tree, `${cwd}/.keep`, new Uint8Array()); }        // the output directory must exist
     const out = new File([]), err = new File([]);
     const fds = [new OpenFile(new File(stdin && stdin.length ? stdin : [])), new OpenFile(out), new OpenFile(err), new PreopenDirectory("/", tree)];
     const wasi = new WASI([name, ...args], [], fds);
@@ -28,6 +39,6 @@ export function wasiTool(name) {
     let code = 0;
     try { code = wasi.start(inst); }
     catch (e) { if (e instanceof WASIProcExit || typeof e?.code === "number") code = e.code; else throw e; }
-    return { code, stdout: out.data, stderr: err.data, files: {} };
+    return { code, stdout: out.data, stderr: err.data, files: created(tree, files) };
   };
 }

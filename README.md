@@ -36,6 +36,25 @@ Local preview: `cd web && npm ci && npm run build && python3 -m http.server -d d
 http://localhost:8765/. steghide and stegseek are GPL-licensed; their exact sources are pinned in `scripts/build_wasm.sh`
 (stegseek also has a small patch, `scripts/wasm/stegseek-wasm.patch`).
 
+## Encode tab: hide your own data
+
+Pick a cover image, a method and a message or file (up to 5 MB), then download the result. "Analyze this" sends it
+straight to the analyzer. It works in both the browser and the local version.
+
+| Method | Output | Password |
+|---|---|---|
+| steghide | JPEG or BMP | optional |
+| OutGuess | JPEG | optional |
+| jsteg | JPEG | none |
+| StegX | PNG | required |
+| OpenStego (RandomLSB) | PNG | optional |
+| Plain LSB, ragibson LSBSteg | PNG | none |
+| Appended ZIP | same as the cover | none |
+| PNG text chunk, JPEG comment | PNG / JPEG | none |
+
+Share the downloaded file unchanged: re-saving, screenshots and most chat or social apps destroy hidden data. The
+other bundled tools (zsteg, stegseek, binwalk, foremost, pngcheck, GraphicsMagick) are for finding data, not hiding it.
+
 ## Option 2: run it locally with every tool (macOS or Debian/Ubuntu)
 
 ```bash

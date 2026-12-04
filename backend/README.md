@@ -15,6 +15,8 @@ The same analyzers also run serverless in the browser (see the top-level README,
 - `GET /api/jobs/<id>` progressive snapshot: `results` (ordered, each pending/running/found/ok/skipped/not_installed/error/timeout),
   `highlights`, `recovered_files`, `gallery.recovered_images` (show under the input image), `gallery.analysis_images`, `progress`
 - `GET /api/jobs/<id>/files/<path>`, `/input`, `/download` (zip of recovered files)
+- `GET /api/encoders`; `POST /api/encode` multipart: `method`, `cover`, `secret` file or `text`, optional `password`
+  -> `{name, notes, data (base64)}` or `400 {error}`
 - `GET /api/analyzers`, `/api/health` (lists which external tools are installed)
 
 ## External tools (optional; missing ones report `not_installed`)

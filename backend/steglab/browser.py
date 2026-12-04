@@ -166,9 +166,7 @@ def begin(tools: list, job_id: str, name: str, data: bytes, password: str, deep:
     if hasattr(data, "to_py"):
         data = data.to_py()
     data = bytes(data)
-    config.BROWSER_TOOLS.clear()
-    config.BROWSER_TOOLS.update(list(tools))
-    config.BROWSER_TOOLS.update(PY_TOOLS)
+    _set_tools(tools)
     d = config.DATA_DIR / "jobs" / job_id
     (d / "input").mkdir(parents=True, exist_ok=True)
     inp = d / "input" / "original"
@@ -186,6 +184,32 @@ def begin(tools: list, job_id: str, name: str, data: bytes, password: str, deep:
                      "post": bool(an.post)})
     return json.dumps({"kind": kind, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                        "name": ctx.original_name, "plan": plan})
+
+
+def encoders(tools: list) -> str:
+    from .encode import methods
+    _set_tools(tools)
+    return json.dumps(methods())
+
+
+def _set_tools(tools) -> None:
+    config.BROWSER_TOOLS.clear()
+    config.BROWSER_TOOLS.update(list(tools))
+    config.BROWSER_TOOLS.update(PY_TOOLS)
+
+
+async def encode(tools: list, method: str, cover, cover_name: str, secret, secret_name: str, password: str) -> str:
+    import shutil
+    import tempfile
+    from .encode import encode_json
+    _set_tools(tools)
+    cover = bytes(cover.to_py() if hasattr(cover, "to_py") else cover)
+    secret = bytes(secret.to_py() if hasattr(secret, "to_py") else secret)
+    d = Path(os.path.realpath(tempfile.mkdtemp(prefix="steglab-enc-")))
+    try:
+        return await encode_json(d, method, cover, cover_name, secret, secret_name, password)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def adopt(job_id: str, name: str, data: bytes, password: str, deep: bool, tools: list) -> str:

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import json
 import logging
+import tempfile
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
-from . import config
+from . import config, encode
 from .analyzers import ordered
 from .filetype import IMAGE_KINDS, MIME, sniff
 from .jobs import JobManager
@@ -79,6 +80,24 @@ def create_app() -> Flask:
         except ValueError as e:
             return jsonify(error=str(e)), 400
         return jsonify(job_id=job.id, status_url=f"/api/jobs/{job.id}"), 202
+
+    @app.get("/api/encoders")
+    def encoders():
+        return jsonify(methods=encode.methods())
+
+    @app.post("/api/encode")
+    def encode_image():
+        cover, secret = request.files.get("cover"), request.files.get("secret")
+        if cover is None or not cover.filename:
+            return jsonify(error="Choose a cover image."), 400
+        if secret is not None and secret.filename:
+            data, name = secret.read(), secret.filename
+        else:
+            data, name = request.form.get("text", "").encode("utf-8"), "message.txt"
+        with tempfile.TemporaryDirectory(prefix="steglab-enc-") as d:
+            out = encode.encode_sync(Path(d).resolve(), request.form.get("method", ""), cover.read(), cover.filename,
+                                     data, name, request.form.get("password", ""))
+        return app.response_class(out, status=400 if out.startswith('{"error"') else 200, mimetype="application/json")
 
     @app.get("/api/jobs/<job_id>")
     def job_status(job_id: str):

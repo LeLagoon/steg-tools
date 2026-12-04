@@ -107,6 +107,13 @@ def _flatten(buf: bytes):
 _AES_CBC_OID = bytes.fromhex("608648016503040102")[:8]          # 2.16.840.1.101.3.4.1.x ; x = 2 (128) or 42 (256)
 
 
+def pbkdf2_sha256(password: str, salt: bytes, iterations: int, length: int) -> bytes:
+    """Via `cryptography`: the Pyodide build of hashlib has no pbkdf2_hmac."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    return PBKDF2HMAC(hashes.SHA256(), length, salt, iterations).derive(password.encode("utf-8"))
+
+
 def _decrypt(blob: bytes, password: str) -> bytes:
     """blob = [len(params)] [DER PBES2 params: salt, iterations, AES oid, iv] [AES-CBC ciphertext]."""
     from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -119,7 +126,7 @@ def _decrypt(blob: bytes, password: str) -> bytes:
         raise OpenStegoError("unrecognised encryption parameters")
     salt, iv, iters = octets[0], octets[-1], ints[0]
     keylen = 32 if oids[0][-1] == 0x2A else 16
-    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters, keylen)
+    key = pbkdf2_sha256(password, salt, iters, keylen)
     dec = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
     plain = dec.update(body) + dec.finalize()
     pad = plain[-1]

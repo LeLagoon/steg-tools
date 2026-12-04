@@ -88,6 +88,16 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 .an .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.an .imgs a{display:block}.an .imgs img{width:100%;border-radius:10px;display:block;background:var(--soft);image-rendering:pixelated}
 .an .cap{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .err{color:var(--bad);font-size:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tabs button{appearance:none;border:0;background:none;color:var(--muted);font:500 14px var(--helv);padding:9px;border-radius:12px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#111;color:#fff}[data-theme=dark] .tabs button[aria-selected=true]{background:#333}
+.app:not(.enc) .en-only,.app.enc .an-only{display:none!important}
+#ef{display:flex;flex-direction:column;gap:14px}textarea.input{resize:vertical;min-height:96px}
+#emsg:empty{display:none}#emsg{padding:10px 14px;border-radius:14px;background:rgba(221,51,51,.1);color:var(--bad);font-size:13px;overflow-wrap:anywhere}
+input[type=file].input{padding:6px;color:var(--muted);font-size:13px;cursor:pointer}
+input[type=file].input::file-selector-button{appearance:none;cursor:pointer;margin-right:10px;border:0;padding:7px 12px;border-radius:10px;corner-shape:squircle;font:500 12px var(--helv);color:#fff;
+ background:linear-gradient(180deg,#434343 0%,#161616 48%,#000 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 1px 2px rgba(0,0,0,.35);transition:filter .3s}
+input[type=file].input:hover::file-selector-button{filter:brightness(1.18)}[data-theme=dark] input[type=file].input::file-selector-button{border:1px solid #2e2e2e}
 #msg{display:none;padding:10px 14px;border-radius:14px;corner-shape:squircle;background:rgba(221,51,51,.1);color:var(--bad);font-size:13px}
 
 /* viewer popup */
@@ -109,27 +119,39 @@ code.flag{display:block;font:13px ui-monospace,Menlo,monospace;padding:10px 12px
 <div class="app">
 <aside><div class="aside-in">
  <div class="logo">✦ steglab<span class="sp"></span><button class="btn sm ghost" id="theme" type="button">Dark</button></div>
- <div class="thumb preview" id="preview"><span class="ph">✦</span></div>
- <div class="ell" id="fname"><b class="muted">No file yet</b></div>
- <div class="row" id="revRow" style="display:none;flex-wrap:wrap;gap:8px">
+ <div class="tabs" role="tablist"><button type="button" role="tab" id="tabA" aria-selected="true">Analyze</button><button type="button" role="tab" id="tabE" aria-selected="false">Encode</button></div>
+ <form id="ef" class="en-only">
+  <label class="drop" id="edrop"><b id="edropT">Cover image</b><span id="edropS">Drop an image or click to browse</span><input type="file" id="ecover" accept="image/*" hidden></label>
+  <div><label class="lbl" for="emethod">Method</label><select class="input" id="emethod" disabled><option>Loading…</option></select><div class="muted" id="enote" style="font-size:12px;margin-top:6px"></div></div>
+  <div><label class="lbl" for="etext">Secret message</label><textarea class="input" id="etext" placeholder="Type the text to hide"></textarea></div>
+  <div><label class="lbl" for="esecret">…or hide a file instead</label><input class="input" type="file" id="esecret"></div>
+  <div id="epwRow"><label class="lbl" for="epw" id="epwL">Password</label><input class="input" id="epw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <button class="btn block" id="ego" disabled>Hide it</button>
+  <div id="emsg" role="alert"></div>
+ </form>
+ <div class="thumb preview an-only" id="preview"><span class="ph">✦</span></div>
+ <div class="ell an-only" id="fname"><b class="muted">No file yet</b></div>
+ <div class="row an-only" id="revRow" style="display:none;flex-wrap:wrap;gap:8px">
   <button class="btn sm ghost" id="lensBtn" type="button" title="Opens Google Lens in a new tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Google Lens</button>
   <button class="btn sm ghost" id="yandexBtn" type="button" title="Opens Yandex Images in a new tab"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Yandex</button>
   <span class="muted" style="font-size:12px;flex-basis:100%">Reverse image search uploads the image to that service.</span>
  </div>
- <form id="f" style="display:flex;flex-direction:column;gap:14px">
+ <form id="f" class="an-only" style="display:flex;flex-direction:column;gap:14px">
   <label class="drop" id="drop"><b id="dropT">Drop a file or click to browse</b><span id="dropS">image · wav · anything — up to 50 MB</span><input type="file" name="file" id="file" hidden required></label>
-  <div><label class="lbl" for="pw">Password (optional)</label><input class="input" id="pw" type="password" name="password" autocomplete="off" placeholder="Only needed for some tools"></div>
+  <div><label class="lbl" for="pw">Password (optional)</label><input class="input" id="pw" type="text" name="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Only needed for some tools"></div>
   <label class="toggle"><input type="checkbox" name="deep" value="1"><i></i>Deep scan</label>
   <button class="btn block" id="go">Analyze</button>
   <div id="msg"></div>
  </form>
- <div id="prog" style="display:none"><div class="row muted" style="font-size:12px;margin-bottom:6px"><span class="grow">Progress</span><span id="pt"></span></div><div class="bar"><i id="pb"></i></div></div>
- <div class="hist" id="histBox" style="display:none"><h4>History<button class="btn sm ghost" id="histClr" type="button">Clear</button></h4><div class="muted" id="histNote" style="display:none;font-size:12px;line-height:1.45;margin-top:-2px"></div><ul id="histL"></ul></div>
+ <div id="prog" class="an-only" style="display:none"><div class="row muted" style="font-size:12px;margin-bottom:6px"><span class="grow">Progress</span><span id="pt"></span></div><div class="bar"><i id="pb"></i></div></div>
+ <div class="hist an-only" id="histBox" style="display:none"><h4>History<button class="btn sm ghost" id="histClr" type="button">Clear</button></h4><div class="muted" id="histNote" style="display:none;font-size:12px;line-height:1.45;margin-top:-2px"></div><ul id="histL"></ul></div>
 </div></aside>
 <main>
- <div id="hl"></div>
- <div id="rec"></div>
- <div class="card" id="ans" style="display:none"><h3 class="sec">Analyzers</h3><div id="anl"></div></div>
+ <div class="card en-only" id="eout"><h3 class="sec">Hide something in an image</h3><p class="muted">Choose a cover image, a method and a secret. The result appears here to download.</p></div>
+ <div class="card en-only"><h3 class="sec">About the tools</h3><p class="muted">zsteg, stegseek, binwalk, foremost, pngcheck, ExifTool checks and GraphicsMagick are used here to find or inspect hidden data, so they are not offered as hiding methods. Anything encoded can be checked on the Analyze tab. Save the downloaded file as it is: re-saving, screenshots and most chat or social apps destroy hidden data.</p></div>
+ <div id="hl" class="an-only"></div>
+ <div id="rec" class="an-only"></div>
+ <div class="card an-only" id="ans" style="display:none"><h3 class="sec">Analyzers</h3><div id="anl"></div></div>
 </main></div>
 <div id="vw" aria-hidden="true"><div class="dlg" role="dialog" aria-modal="true" aria-label="File viewer">
  <div class="bar2"><b id="vt"></b><span class="pill" id="vm"></span><span class="grow"></span>
@@ -265,6 +287,50 @@ document.addEventListener('keydown',e=>{if(!$('vw').classList.contains('open'))r
 document.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();
  const url=a.dataset.view,i=viewList.findIndex(f=>f.url===url);
  if(i>=0&&!a.dataset.label)openViewer(viewList,i);else openViewer([{name:a.dataset.label||url.split('/').pop(),url,type:'image',is_image:true}],0)});
+/* ---- encode tab ---- */
+let encMethods=[],encUrl='',encFile=null,encPw='';
+function tab(enc){document.querySelector('.app').classList.toggle('enc',enc);$('tabA').setAttribute('aria-selected',!enc);$('tabE').setAttribute('aria-selected',enc)}
+$('tabA').onclick=()=>tab(false);$('tabE').onclick=()=>tab(true);
+const emsg=t=>{$('emsg').textContent=t||''};
+function ePicked(f){if(!f)return;$('edropT').textContent=f.name;$('edropS').textContent=fmt(f.size)}
+$('ecover').onchange=e=>ePicked(e.target.files[0]);
+{const d=$('edrop');['dragenter','dragover'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.add('over')}));
+ ['dragleave','drop'].forEach(n=>d.addEventListener(n,e=>{e.preventDefault();d.classList.remove('over')}));
+ d.addEventListener('drop',e=>{if(e.dataTransfer.files.length){$('ecover').files=e.dataTransfer.files;ePicked(e.dataTransfer.files[0])}})}
+function eMethod(){const m=encMethods.find(x=>x.id===$('emethod').value);if(!m)return;$('enote').textContent=m.note;
+ $('epwRow').style.display=m.password==='none'?'none':'';$('epwL').textContent=m.password==='required'?'Password (required)':'Password (optional)'}
+$('emethod').onchange=eMethod;
+async function loadMethods(){try{encMethods=mode==='browser'?await engine.encoders():(await (await fetch(u('/api/encoders'))).json()).methods;
+  $('emethod').innerHTML=encMethods.map(m=>`<option value="${esc(m.id)}" ${m.available?'':'disabled'}>${esc(m.title)}${m.available?'':' (not installed)'}</option>`).join('');
+  const first=encMethods.find(m=>m.available);if(first)$('emethod').value=first.id;$('emethod').disabled=$('ego').disabled=false;eMethod()}
+ catch(e){emsg('Could not load the encoders: '+(e&&e.message||e))}}
+$('ef').onsubmit=async e=>{e.preventDefault();emsg('');
+ const cover=$('ecover').files[0],sf=$('esecret').files[0],text=$('etext').value,m=encMethods.find(x=>x.id===$('emethod').value),pw=m&&m.password!=='none'?$('epw').value:'';
+ if(!cover)return emsg('Choose a cover image first.');
+ if(!sf&&!text)return emsg('Type a message or choose a file to hide.');
+ if(cover.size>40*1048576)return emsg('The cover image is over 40 MB.');
+ if(sf&&sf.size>5*1048576)return emsg('The secret file is over 5 MB.');
+ if(m.password==='required'&&!pw)return emsg(m.title+' needs a password.');
+ $('ego').disabled=true;$('ego').textContent='Hiding…';
+ try{let r;
+  if(mode==='browser'){const read=async f=>new Uint8Array(await f.arrayBuffer());
+   r=await engine.encode({method:m.id,cover:await read(cover),coverName:cover.name,secret:sf?await read(sf):new TextEncoder().encode(text),secretName:sf?sf.name:'message.txt',password:pw})}
+  else{const fd=new FormData();fd.append('method',m.id);fd.append('cover',cover);fd.append('password',pw);if(sf)fd.append('secret',sf);else fd.append('text',text);
+   r=await (await fetch(u('/api/encode'),{method:'POST',body:fd})).json()}
+  if(r.error)throw new Error(r.error);
+  eShow(r,m,pw)}
+ catch(err){emsg(err.message)}
+ $('ego').disabled=false;$('ego').textContent='Hide it'};
+function eShow(r,m,pw){const bytes=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),ext=r.name.split('.').pop();
+ const type={png:'image/png',jpg:'image/jpeg',bmp:'image/bmp',gif:'image/gif',webp:'image/webp'}[ext]||'application/octet-stream';
+ encFile=new File([bytes],r.name,{type});encPw=pw;if(encUrl)URL.revokeObjectURL(encUrl);encUrl=URL.createObjectURL(encFile);
+ $('eout').innerHTML=`<h3 class="sec">Done: hidden with ${esc(m.title)}</h3>
+  ${type.startsWith('image/')?`<img src="${encUrl}" alt="Encoded image" style="max-width:100%;max-height:420px;border-radius:14px;display:block;margin-bottom:12px">`:''}
+  <p style="overflow-wrap:anywhere"><b>${esc(r.name)}</b> <span class="muted">${fmt(bytes.length)}</span></p>
+  ${r.notes.map(n=>`<p class="muted" style="font-size:12px">${esc(n)}</p>`).join('')}
+  <div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="btn" style="text-decoration:none" href="${encUrl}" download="${esc(r.name)}">Download</a><button class="btn ghost" type="button" id="echeck">Analyze this</button></div>`;
+ $('echeck').onclick=()=>{if($('go').disabled)return emsg('The analyzer is busy; try again when it finishes.');
+  const dt=new DataTransfer();dt.items.add(encFile);$('file').files=dt.files;picked(encFile);$('pw').value=encPw;tab(false);$('f').requestSubmit()}}
 /* ---- reverse image search: just opens the site in a new tab (they no longer accept uploads from other sites) ---- */
 const REV={google:'https://lens.google.com/',yandex:'https://yandex.com/images/'};
 function reverseSearch(which){const a=document.createElement('a');a.href=REV[which];a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
@@ -272,11 +338,11 @@ async function startBrowser(){
  mode='browser';
  if(location.protocol==='file:'){msg('This page cannot run the tools from a file. Open the hosted version (https://lelagoon.github.io/steg-tools/) or start the local server.');$('go').disabled=true;return}
  $('go').disabled=true;$('go').textContent='Loading tools…';
- try{const {Engine}=await import(new URL('./engine.js?v=__BUILD__',location.href).href);engine=new Engine(new URL('./worker.js?v=__BUILD__',location.href).href);$('histNote').style.display='';histUsage();engine.savedIds().then(k=>{const n=hist.length;hist=hist.filter(h=>k.has(h.id));if(hist.length!==n){histSave();histDraw()}});await engine.warm();
+ try{const {Engine}=await import(new URL('./engine.js?v=__BUILD__',location.href).href);engine=new Engine(new URL('./worker.js?v=__BUILD__',location.href).href);$('histNote').style.display='';histUsage();engine.savedIds().then(k=>{const n=hist.length;hist=hist.filter(h=>k.has(h.id));if(hist.length!==n){histSave();histDraw()}});await engine.warm();loadMethods();
   $('go').disabled=false;$('go').textContent='Analyze';$('dropS').textContent='image · wav · anything - analysed in your browser, never uploaded'}
  catch(e){msg('Could not start the in-browser engine: '+(e&&e.message||e));$('go').textContent='Analyze'}}
 async function ping(){const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
- try{const r=await fetch(u('/api/health'),{signal:c.signal});if(!r.ok||(await r.json()).status!=='ok')throw 0;mode='server';msg('');$('go').disabled=false}
+ try{const r=await fetch(u('/api/health'),{signal:c.signal});if(!r.ok||(await r.json()).status!=='ok')throw 0;mode='server';msg('');$('go').disabled=false;loadMethods()}
  catch{await startBrowser()}finally{clearTimeout(t)}}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-zip]');if(!a)return;e.preventDefault();const z=await engine.zip(a.dataset.zip);if(z){const l=document.createElement('a');l.href=z;l.download='recovered_files.zip';document.body.appendChild(l);l.click();l.remove()}});
 ping();histDraw();
